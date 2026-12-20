@@ -16,6 +16,27 @@ The normative contract is the moxml processing model: [`docs/_references/process
 
 Non-goals (v1): DOM / xmldom alternate backends (later, only behind the same cross-backend conformance gates), HTML parsing.
 
+## Install
+
+```
+npm install moxml
+```
+
+Works in Node.js 22+, Bun, and browsers (the wasm engine is bundled in the package).
+
+## Quick start
+
+```ts
+import { parse, canonicalizeXml } from "moxml";
+
+const doc = await parse('<record id="1042"><name>Ada</name></record>');
+console.log(doc.rootName());             // "record"
+console.log(doc.xpathCount("//record")); // 1
+console.log(doc.toXml());
+
+console.log(canonicalizeXml('<r b="2" a="1"/>')); // <r a="1" b="2"></r>
+```
+
 ## Initialization
 
 The wasm engine starts on first use, or explicitly with `initEngine()` / `initModel()`:

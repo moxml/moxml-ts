@@ -19,7 +19,7 @@ Non-goals (v1): DOM / xmldom alternate backends (later, only behind the same cro
 ## Install
 
 ```
-npm install moxml
+npm install @moxml/moxml
 ```
 
 Works in Node.js 22+, Bun, and browsers (the wasm engine is bundled in the package).
@@ -27,7 +27,7 @@ Works in Node.js 22+, Bun, and browsers (the wasm engine is bundled in the packa
 ## Quick start
 
 ```ts
-import { parse, canonicalizeXml } from "moxml";
+import { parse, canonicalizeXml } from "@moxml/moxml";
 
 const doc = await parse('<record id="1042"><name>Ada</name></record>');
 console.log(doc.rootName());             // "record"

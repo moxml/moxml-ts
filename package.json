@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.9.8",
-    "leptris": "^0.1.116",
+    "leptris": "^0.1.117",
     "teptris": "^0.3.46",
     "yeptris": "^0.6.114"
   }

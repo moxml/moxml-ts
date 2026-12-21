@@ -2,12 +2,13 @@
 
 The acceptance baseline is the faces the legacy Opal surface pinned:
 parse, XPath, serialize, builder, entities. The package binds two
-wasm tiers: the **engine** (leptris-ts, pinned `leptris-v1.6.0`)
-for parse/nodes/XPath/builder/serialize, and the **model faces**
-(moxml-ts, pinned `v0.1.1`) for the pure-logic model — one
-implementation of the model, bound per language, never re-ported.
+wasm tiers: the **engine** (leptris-ts, pinned in
+`scripts/fetch-wasm.sh` for parse/nodes/XPath/builder/serialize/HTML),
+and the **model faces** (moxml-rs wasm bundle, pinned in the same
+script) for the pure-logic model — one implementation of the model,
+bound per language, never re-ported.
 
-## Engine-tier faces (leptris-ts, pinned `leptris-v1.6.5`)
+## Engine-tier faces (leptris-ts)
 
 | served | face |
 |---|---|
@@ -20,7 +21,7 @@ implementation of the model, bound per language, never re-ported.
 **The Opal acceptance baseline is covered.** Phase 4 (deleting the
 Opal surface from moxml/moxml-ruby) is unblocked pending owner sign-off.
 
-## Model-tier faces (moxml-ts, pinned `v0.1.1`)
+## Model-tier faces (moxml-rs wasm bundle)
 
 | served | face |
 |---|---|

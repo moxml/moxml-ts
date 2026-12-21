@@ -183,11 +183,12 @@ describe("UPSTREAM gaps — CLOSED at leptris-v1.6.16 (the tier-2 faces shipped)
     expect(typeof (root.internal() as unknown as Record<string, unknown>)["remove_attribute"]).toBe("function");
   });
 
-  it("has no parse options: an entity bomb expands fully (needs a max-entity-expansion option on WasmDocument parse)", async () => {
+  it("refuses an entity-expansion bomb by default (leptris 1.10.7 expansion budget)", async () => {
     const decls = ['<!ENTITY e1 "aaaaaaaaaa">'];
     for (let i = 2; i <= 6; i++) decls.push(`<!ENTITY e${i} "${`&e${i - 1};`.repeat(10)}">`);
-    const doc = await parse(`<!DOCTYPE r [${decls.join("")}]><r>&e6;</r>`);
-    expect(doc.xpath("string-length(/r)")).toBe("1000000");
+    await expect(parse(`<!DOCTYPE r [${decls.join("")}]><r>&e6;</r>`)).rejects.toThrow(
+      /entity expansion limit exceeded/i,
+    );
   });
 
   it("reports line/column for malformed input (shipped since 1.6.16)", async () => {

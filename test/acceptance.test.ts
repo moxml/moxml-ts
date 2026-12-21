@@ -79,7 +79,7 @@ describe("errors (reference_opal: raises a named ParseError for malformed input)
   });
 });
 
-// Slice 4 (leptris-wasm 1.6.0): node handles, builder, typed XPath —
+// Slice 4 (leptris-ts 1.6.0): node handles, builder, typed XPath —
 // the opal_smoke expectations transferred verbatim.
 
 describe("navigation (opal_smoke: parses XML string to document)", () => {
@@ -139,7 +139,7 @@ describe("typed xpath (full XPath 1.0 result shapes)", () => {
   });
 });
 
-// XSD validate (leptris-wasm 1.6.1): compile + validate expose
+// XSD validate (leptris-ts 1.6.1): compile + validate expose
 // together — no half-faces.
 
 describe("xsd validation", () => {

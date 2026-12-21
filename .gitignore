@@ -1,5 +1,5 @@
 node_modules/
 dist/
-vendor/leptris-wasm/
-vendor/moxml-wasm/
+vendor/leptris-ts/
+vendor/moxml-ts/
 test/data/

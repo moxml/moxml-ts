@@ -1,7 +1,7 @@
 {
   "name": "@moxml/moxml",
   "version": "0.1.12",
-  "description": "The moxml XML processing model - TypeScript binding over moxml-rs + leptris-wasm",
+  "description": "The moxml XML processing model - TypeScript binding over moxml-rs + leptris-ts",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -10,15 +10,15 @@
   },
   "files": [
     "dist/",
-    "vendor/leptris-wasm/leptris.js",
-    "vendor/leptris-wasm/leptris.d.ts",
-    "vendor/leptris-wasm/leptris_bg.wasm",
-    "vendor/leptris-wasm/leptris_bg.wasm.d.ts",
-    "vendor/leptris-wasm/LICENSE",
-    "vendor/moxml-wasm/moxml.js",
-    "vendor/moxml-wasm/moxml.d.ts",
-    "vendor/moxml-wasm/moxml_bg.wasm",
-    "vendor/moxml-wasm/moxml_bg.wasm.d.ts"
+    "vendor/leptris-ts/leptris.js",
+    "vendor/leptris-ts/leptris.d.ts",
+    "vendor/leptris-ts/leptris_bg.wasm",
+    "vendor/leptris-ts/leptris_bg.wasm.d.ts",
+    "vendor/leptris-ts/LICENSE",
+    "vendor/moxml-ts/moxml.js",
+    "vendor/moxml-ts/moxml.d.ts",
+    "vendor/moxml-ts/moxml_bg.wasm",
+    "vendor/moxml-ts/moxml_bg.wasm.d.ts"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -50,6 +50,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@xmldom/xmldom": "^0.9.8"
+    "@xmldom/xmldom": "^0.9.8",
+    "leptris": "^0.1.116",
+    "teptris": "^0.3.46",
+    "yeptris": "^0.6.114"
   }
 }

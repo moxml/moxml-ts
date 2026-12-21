@@ -1,19 +1,19 @@
 // The Document face: parse, node handles, XPath 1.0 evaluation
 // (string-value and typed results), a small builder surface, and
-// serialization — carried by the engine tier (leptris-wasm). The
+// serialization — carried by the engine tier (leptris-ts). The
 // moxml contract these answers honor is the processing model.
 import {
   WasmDocument,
   type WasmAttribute,
   type WasmXPathResult as NativeXPathResult,
-} from "../vendor/leptris-wasm/leptris.js";
+} from "../vendor/leptris-ts/leptris.js";
 import { engine } from "./engine.js";
 import { toDOM } from "./dom.js";
 import { initModel, valid_lexical } from "./model.js";
 
 /** The most attributes one element may carry, namespace declarations
  * included (the XPath `@*` route counts them; the snapshot does not, but
- * one limit for both keeps the rule simple). leptris-wasm 1.6.x keeps
+ * one limit for both keeps the rule simple). leptris-ts 1.6.x keeps
  * the per-element attribute count in a byte: from 256 attributes on,
  * attribute_pairs / XPath `@*` report the count modulo 256 (256 reads
  * back as none, 301 as 45) or trap,
@@ -196,7 +196,7 @@ export class Node {
    * Undefined for a non-element. */
   attributes(): Attribute[] | undefined {
     if (this.native.kind() !== ELEMENT_KIND) return undefined;
-    // leptris-wasm (1.6.2 through 1.6.5) traps in the attribute
+    // leptris-ts (1.6.2 through 1.6.5) traps in the attribute
     // snapshot (wasm `unreachable`) when a no-namespace attribute
     // follows a namespaced one, and every trap corrupts the wasm heap
     // (memory access out of bounds after ~3,600). A caught trap is not
@@ -430,7 +430,7 @@ export class Node {
   }
 }
 
-type NativeNode = import("../vendor/leptris-wasm/leptris.js").WasmNode;
+type NativeNode = import("../vendor/leptris-ts/leptris.js").WasmNode;
 
 /** The typed XPath 1.0 result: exactly one of the four types is
  * meaningful, per the result's kind — 0 nodeset, 1 boolean, 2 number,

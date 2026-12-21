@@ -1,5 +1,5 @@
 // Engine-tier binding: lazy, environment-aware initialization of the
-// vendored leptris-wasm bundle. The bundle is pinned by
+// vendored leptris-ts bundle. The bundle is pinned by
 // scripts/fetch-wasm.sh (.pin records the leptris-rs release); Node
 // reads the file, browsers let the bundler resolve the URL.
 import {
@@ -11,7 +11,7 @@ import {
   type InitInput,
   type InitOutput,
   type WasmDocument as NativeDocument,
-} from "../vendor/leptris-wasm/leptris.js";
+} from "../vendor/leptris-ts/leptris.js";
 import { readWasmBytes } from "./wasm-bytes.js";
 
 /** Canonicalize (C14N 1.0, comments stripped): the engine's
@@ -38,7 +38,7 @@ export async function serializeWithOptions(
 let initPromise: Promise<InitOutput> | null = null;
 
 function wasmUrl(): URL {
-  return new URL("../vendor/leptris-wasm/leptris_bg.wasm", import.meta.url);
+  return new URL("../vendor/leptris-ts/leptris_bg.wasm", import.meta.url);
 }
 
 async function startEngine(input?: InitInput): Promise<InitOutput> {

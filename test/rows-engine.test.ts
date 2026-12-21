@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { initEngine } from "../src/engine.js";
 import { parse } from "../src/document.js";
 import { initModel } from "../src/model.js";
-import { DocumentFace } from "../vendor/moxml-wasm/moxml.js";
+import { DocumentFace } from "../vendor/moxml-ts/moxml.js";
 
 const rowsData = JSON.parse(
   await readFile(new URL("./data/data-plane-rows.json", import.meta.url), "utf8"),

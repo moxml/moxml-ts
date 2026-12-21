@@ -8,9 +8,22 @@ moxml is a *correct/harmonized* XML model engine: it does not parse XML itself. 
 
 The normative contract is the moxml processing model: [`docs/_references/processing-model.adoc`](https://github.com/moxml/moxml-ruby/blob/main/docs/_references/processing-model.adoc) in moxml/moxml-ruby, pinned executable expectations in `spec/consistency/`. It is living and versioned — not a frozen interface snapshot. Every face implemented here carries mirrored conformance pins so cross-language agreement is tested, never assumed.
 
+## Engine family interface
+
+moxml-ts is the full TypeScript interface for the engine bindings:
+
+- **leptris-ts** — XML/HTML (`leptris` npm package)
+- **yeptris-ts** — YAML and JSON (`yeptris` npm package)
+- **teptris-ts** — TOML (`teptris` npm package)
+
+`parseJson`/`serializeJson`, `parseYaml`/`parseYamlAll`/`serializeYaml` and
+`parseToml`/`serializeToml` delegate directly to those engines; the
+re-exported `leptris`, `yeptris` and `teptris` namespaces expose their full
+bindings.
+
 ## Scope of this package
 
-- **Engine backend (v1, only)**: leptris-wasm — the same engine everywhere, no browser-vs-Node divergence. Runs in browsers and Node.
+- **Engine backend (v1, only)**: leptris-ts — the same engine everywhere, no browser-vs-Node divergence. Runs in browsers and Node.
 - **Model faces mirrored from moxml-rs**: document order, error taxonomy, validation semantics, serialization contracts.
 - **Acceptance baseline**: the faces the legacy Opal surface pinned (parse, XPath, serialize, builder, entities) — the Opal suite's expectations become this package's acceptance tests.
 
@@ -64,5 +77,5 @@ These need a change in moxml-rs / leptris, so they are not faked in TypeScript;
   (a 10^6x entity bomb currently expands in full).
 
 Comment, CDATA and processing-instruction constructors, attribute removal
-and parse-error positions shipped in leptris-wasm 1.6.16; the Document face
+and parse-error positions shipped in leptris-ts 1.6.16; the Document face
 exposes `createComment`, `createCData` and `createProcessingInstruction`.

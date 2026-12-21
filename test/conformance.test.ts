@@ -201,7 +201,7 @@ describe("conformance: c14n", () => {
   });
 
   it("answers every row through the model C14N + canonical digest face", () => {
-    // The moxml-wasm model face (moxml-rs 0.1.10): the same canonical
+    // The moxml-ts model face (moxml-rs 0.1.10): the same canonical
     // bytes, plus the lowercase SHA-256 digest of the canonical form
     // (the Canon.digest_xml shape).
     for (const row of dataset.cases.c14n) {

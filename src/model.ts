@@ -1,5 +1,5 @@
 // The model-tier binding: the pure-logic model faces from the
-// moxml-wasm bundle — one implementation of the model, bound per
+// moxml-ts bundle — one implementation of the model, bound per
 // language (no TS re-port). Same environment-aware init as the
 // engine tier.
 import {
@@ -15,7 +15,7 @@ import {
   RegistryFace,
   type InitInput as ModelInitInput,
   type InitOutput as ModelInitOutput,
-} from "../vendor/moxml-wasm/moxml.js";
+} from "../vendor/moxml-ts/moxml.js";
 import { readWasmBytes } from "./wasm-bytes.js";
 
 export {
@@ -44,7 +44,7 @@ export function canonicalDigestXml(xml: string, withComments = false): string {
 let initPromise: Promise<ModelInitOutput> | null = null;
 
 function wasmUrl(): URL {
-  return new URL("../vendor/moxml-wasm/moxml_bg.wasm", import.meta.url);
+  return new URL("../vendor/moxml-ts/moxml_bg.wasm", import.meta.url);
 }
 
 async function startModel(input?: ModelInitInput): Promise<ModelInitOutput> {

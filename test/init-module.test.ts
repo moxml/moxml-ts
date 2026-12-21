@@ -20,7 +20,7 @@ it("retries the model after a failed initialization", async () => {
   await expectRejection(initModel(new Uint8Array([0, 0, 0, 0])));
 
   const bytes = await readFile(
-    new URL("../vendor/moxml-wasm/moxml_bg.wasm", import.meta.url),
+    new URL("../vendor/moxml-ts/moxml_bg.wasm", import.meta.url),
   );
   const module = await WebAssembly.compile(bytes);
   await initModel(module);
@@ -32,7 +32,7 @@ it("retries the engine after a failed initialization", async () => {
   await expectRejection(initEngine(new Uint8Array([0, 0, 0, 0])));
 
   const bytes = await readFile(
-    new URL("../vendor/leptris-wasm/leptris_bg.wasm", import.meta.url),
+    new URL("../vendor/leptris-ts/leptris_bg.wasm", import.meta.url),
   );
   const module = await WebAssembly.compile(bytes);
   await initEngine(module);
@@ -43,7 +43,7 @@ it("retries the engine after a failed initialization", async () => {
 
 it("initializes the engine with the caller's compiled wasm module", async () => {
   const bytes = await readFile(
-    new URL("../vendor/leptris-wasm/leptris_bg.wasm", import.meta.url),
+    new URL("../vendor/leptris-ts/leptris_bg.wasm", import.meta.url),
   );
   const module = await WebAssembly.compile(bytes);
   await initEngine(module);
@@ -55,7 +55,7 @@ it("initializes the engine with the caller's compiled wasm module", async () => 
 
 it("initializes the model with the caller's compiled wasm module", async () => {
   const bytes = await readFile(
-    new URL("../vendor/moxml-wasm/moxml_bg.wasm", import.meta.url),
+    new URL("../vendor/moxml-ts/moxml_bg.wasm", import.meta.url),
   );
   const module = await WebAssembly.compile(bytes);
   await initModel(module);

@@ -14,7 +14,7 @@
 // is the general escape hatch.
 import { parse, Document as MoxmlDocument } from "./document.js";
 import { engine } from "./engine.js";
-import type { WasmNode } from "../vendor/leptris-wasm/leptris.js";
+import type { WasmNode } from "../vendor/leptris-ts/leptris.js";
 
 // DOM nodeType constants.
 const TYPE = {

@@ -7,7 +7,7 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { readFile } from "node:fs/promises";
 import { initModel } from "../src/model.js";
-import { DocumentFace } from "../vendor/moxml-wasm/moxml.js";
+import { DocumentFace } from "../vendor/moxml-ts/moxml.js";
 
 const rowsData = JSON.parse(
   await readFile(new URL("./data/data-plane-rows.json", import.meta.url), "utf8"),

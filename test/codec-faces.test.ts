@@ -303,7 +303,7 @@ describe("round-2 probe findings", () => {
   });
 });
 
-describe("wide elements (leptris-wasm keeps the attribute count in a byte)", () => {
+describe("wide elements (leptris-ts keeps the attribute count in a byte)", () => {
   const wide = (n: number, extra = "") =>
     `<r id="1" ${extra}` + Array.from({ length: n }, (_, i) => `a${i}="v${i}"`).join(" ") + "/>";
 

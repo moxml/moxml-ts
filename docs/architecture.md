@@ -10,7 +10,7 @@ moxml is a **correct/harmonized XML model engine that does not parse**. Engines 
 |---|---|---|---|
 | **Engine** — parse, XPath 1.0, c14n, XSD/RNG evaluation | libleptris (pure C99), yeptris, nokogiri, ox, … | per-language engines; Opal gets an oga fork + rexml | **one engine everywhere**: libleptris compiled to wasm32 for JS, native elsewhere |
 | **Model + harmonization** — SchemaRules, builtin lexical table, XSD-regex dialect translation, dismissal/vouch logic, document order, error taxonomy, entity registry, orchestration | moxml (Ruby) | one copy, transpiled a second time under Opal | **moxml-rs**: one implementation in Rust, bound per language |
-| **Binding** — per-language facade | moxml (Ruby), none for JS | Opal-compiled Ruby | moxml-rs (Rust native) + **moxml-ts** (wasm-bindgen over moxml-rs + leptris-wasm) |
+| **Binding** — per-language facade | moxml (Ruby), none for JS | Opal-compiled Ruby | moxml-rs (Rust native) + **moxml-ts** (wasm-bindgen over moxml-rs + leptris-ts) |
 
 The deep win: Opal multiplies the model tier (Ruby semantics + JS semantics that must be kept in agreement by hand — the same "two implementations must agree" hazard we fight with engines, self-inflicted). Under this architecture the model has **one** implementation; languages are bindings.
 
@@ -29,7 +29,7 @@ The consistency suite becomes multi-target: identical fixtures and expected answ
 
 ## Backend multiplexing policy
 
-- **v1: leptris only** (native via leptris-rs; wasm via leptris-wasm). One engine everywhere is what makes "deployment decision, not API decision" hold across languages.
+- **v1: leptris only** (native via leptris-rs; wasm via leptris-ts). One engine everywhere is what makes "deployment decision, not API decision" hold across languages.
 - DOM / xmldom / quick-xml as *alternate backends* may join later — but only behind the same cross-backend conformance gates the Ruby adapter matrix enforces today. Admitting browser DOM quirks ungoverned would restart the entire harmonization war in JS.
 - **Init (moxml-ts)**: Node/Bun read the wasm through `process.getBuiltinModule` (no `node:*` import in the module graph), browsers let the bundler resolve the wasm URL, and edge runtimes pass the compiled module to `initEngine`/`initModel`; `test/module-graph.test.ts` guards the no-builtins invariant.
 
@@ -37,5 +37,5 @@ The consistency suite becomes multi-target: identical fixtures and expected answ
 
 1. **moxml-rs skeleton** (pure addition, nothing breaks): crate + the pure-logic model faces — builtin lexical table, XSD-regex translation, SchemaRules index + dismissals, entity registry — each with mirrored pins.
 2. **Engine to wasm**: libleptris → wasm32 build + wasm-bindgen bindings through leptris-rs (engine-side work, tracked on leptris/leptris).
-3. **moxml-ts package**: npm artifact = moxml-rs + leptris-wasm. Acceptance baseline = the faces the Opal surface pinned (parse, XPath, serialize, builder, entities — the Opal suite's expectations transfer verbatim).
+3. **moxml-ts package**: npm artifact = moxml-rs + leptris-ts. Acceptance baseline = the faces the Opal surface pinned (parse, XPath, serialize, builder, entities — the Opal suite's expectations transfer verbatim).
 4. **Delete Opal** from moxml/moxml-ruby: vendored opal-oga/opal-ruby-ll forks, the 2,138-line generated entity table (`entity_registry_opal_data.rb`), `lib/compat/opal/` tree, config branches across ~10 lib files, `.github/workflows/opal.yml`, Gemfile path gems + opal dev deps. Removal happens only here — the Opal surface keeps working until the TS package covers its pinned faces.

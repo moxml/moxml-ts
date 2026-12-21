@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fetches the pinned wasm bundles and the conformance dataset:
-#   engine tier  — leptris-wasm from the leptris-rs release
-#   model tier   — moxml-wasm  from the moxml-rs release (the pure-logic
+#   engine tier  — leptris-ts from the leptris-rs release
+#   model tier   — moxml-ts  from the moxml-rs release (the pure-logic
 #                  model faces; one implementation, bound per language)
 # plus test/data/moxml-conformance.json and test/data/data-plane-rows.json
 # at the moxml-rs pin.
@@ -60,10 +60,10 @@ fetch_bundle() { # repo release asset target sha256
 
 fetch_bundle leptris/leptris-rs "$LEPTRIS_RS_RELEASE" \
   "leptris-wasm-${LEPTRIS_RS_RELEASE#leptris-v}.tgz" \
-  "$here/vendor/leptris-wasm" "$LEPTRIS_WASM_SHA256"
+  "$here/vendor/leptris-ts" "$LEPTRIS_WASM_SHA256"
 fetch_bundle moxml/moxml-rs "$MOXML_RS_RELEASE" \
   "moxml-wasm-${MOXML_RS_RELEASE#v}.tgz" \
-  "$here/vendor/moxml-wasm" "$MOXML_WASM_SHA256"
+  "$here/vendor/moxml-ts" "$MOXML_WASM_SHA256"
 
 dataset="$here/test/data/moxml-conformance.json"
 dataset_pin="$here/test/data/.pin"

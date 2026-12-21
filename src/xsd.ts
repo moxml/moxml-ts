@@ -5,7 +5,7 @@ import {
   compile_xsd,
   type WasmDocument,
   WasmSchema,
-} from "../vendor/leptris-wasm/leptris.js";
+} from "../vendor/leptris-ts/leptris.js";
 import type { Document } from "./document.js";
 import { engine } from "./engine.js";
 

@@ -25,9 +25,10 @@ bindings.
 
 - **Engine backend (v1, only)**: leptris-ts — the same engine everywhere, no browser-vs-Node divergence. Runs in browsers and Node.
 - **Model faces mirrored from moxml-rs**: document order, error taxonomy, validation semantics, serialization contracts.
+- **HTML**: WHATWG HTML parsing through the engine tier (`parseHtml`); no second parser.
 - **Acceptance baseline**: the faces the legacy Opal surface pinned (parse, XPath, serialize, builder, entities) — the Opal suite's expectations become this package's acceptance tests.
 
-Non-goals (v1): DOM / xmldom alternate backends (later, only behind the same cross-backend conformance gates), HTML parsing.
+Non-goals (v1): DOM / xmldom alternate backends (later, only behind the same cross-backend conformance gates).
 
 ## Install
 
@@ -70,11 +71,12 @@ Permissions mirror [moxml/moxml-ruby](https://github.com/moxml/moxml-ruby) (staf
 
 ## Gaps that need a wasm export (not shimmed here)
 
-These need a change in moxml-rs / leptris, so they are not faked in TypeScript;
-`test/codec-faces.test.ts` pins each so it goes red when the export lands.
+These need a change in moxml-rs / leptris, so they are not faked in TypeScript.
 
-- Parse policy: a parse-options argument with a maximum entity expansion
-  (a 10^6x entity bomb currently expands in full).
+- Parse options: `WasmParseOptions` does not expose a configurable
+  max-entity-expansion cap yet; the engine enforces its default expansion
+  budget (1 MB amplification, detected as an excess-amplification parse
+  error), so an entity bomb is refused rather than expanding in full.
 
 Comment, CDATA and processing-instruction constructors, attribute removal
 and parse-error positions shipped in leptris-ts 1.6.16; the Document face

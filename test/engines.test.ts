@@ -14,9 +14,9 @@ import {
 
 describe("engine family: leptris-ts / yeptris-ts / teptris-ts", () => {
   it("exposes the re-exported engine bindings", async () => {
-    expect(typeof leptris.load).toBe("function");
-    expect(typeof yeptris.load).toBe("function");
-    expect(typeof teptris.init).toBe("function");
+    expect(typeof leptris?.load).toBe("function");
+    expect(typeof yeptris?.load).toBe("function");
+    expect(typeof teptris?.init).toBe("function");
   });
 
   it("parses and serializes JSON through yeptris-ts", async () => {

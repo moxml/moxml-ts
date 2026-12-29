@@ -27,6 +27,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  identity:
+    uses: moxml/moxml-testsuite/.github/workflows/identity.yml@main
+    with:
+      moxml_ts_ref: ${{ github.sha }}
+
   browser:
     runs-on: ubuntu-latest
     steps:

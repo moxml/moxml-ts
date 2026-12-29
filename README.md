@@ -103,6 +103,13 @@ The wasm engine starts on first use, or explicitly with `initEngine()` / `initMo
 
 The module graph reachable from the main entry contains no `node:*` imports, so bundling for the browser or an edge runtime never pulls in a Node builtin. `test/module-graph.test.ts` guards this.
 
+## Supply chain
+
+- Releases publish to npm with OIDC provenance (`.github/workflows/publish.yml`, `id-token: write`, npm >= 11.5.1; no `_authToken`).
+- `.github/workflows/sbom.yml` generates a CycloneDX SBOM (`sbom.cdx.json`, Syft) weekly, on demand and on releases, uploads it as the `sbom-cyclonedx` workflow artifact and attaches it to GitHub releases.
+- `.github/workflows/scorecard.yml` runs OpenSSF Scorecard weekly and on default-branch pushes, publishes results to [api.scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/moxml/moxml-ts) and uploads SARIF to GitHub code scanning.
+- The full supply-chain story and reporting policy are in [moxml/moxml-ruby SECURITY.md](https://github.com/moxml/moxml-ruby/blob/main/SECURITY.md).
+
 ## Roadmap
 
 See [docs/architecture.md](docs/architecture.md) for the layered architecture and phased plan (shared across moxml, moxml-rs, moxml-ts).

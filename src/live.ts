@@ -12,7 +12,7 @@
 // CSS selectors ride the classic css→XPath translation (a focused
 // subset, loud on everything else); `evaluate` on the engine tier
 // is the general escape hatch.
-import { parse, Document as MoxmlDocument } from "./document.js";
+import { parse, Document as MoxmlDocument, type ParseOptions } from "./document.js";
 import { engine } from "./engine.js";
 import type { WasmNode } from "../vendor/leptris-ts/leptris.js";
 
@@ -464,8 +464,9 @@ export class LiveDocument {
   }
 }
 
-/** Parse XML with leptris and hand back the live document. */
-export async function parseLive(xml: string): Promise<LiveDocument> {
+/** Parse XML with leptris and hand back the live document. Accepts the
+ * same parser-safety options as {@link parse}. */
+export async function parseLive(xml: string, options?: ParseOptions): Promise<LiveDocument> {
   await engine();
-  return new LiveDocument(await parse(xml));
+  return new LiveDocument(await parse(xml, options));
 }

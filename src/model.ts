@@ -11,6 +11,7 @@ import {
   strict_admission_findings,
   translate_regex_js,
   valid_lexical,
+  DocumentFace,
   WildcardFace,
   RegistryFace,
   type InitInput as ModelInitInput,
@@ -23,6 +24,7 @@ export {
   strict_admission_findings,
   translate_regex_js,
   valid_lexical,
+  DocumentFace,
   WildcardFace,
   RegistryFace,
 };

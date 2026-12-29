@@ -4,12 +4,13 @@
 // moxml contract these answers honor is the processing model.
 import {
   WasmDocument,
+  WasmParseOptions,
   type WasmAttribute,
   type WasmXPathResult as NativeXPathResult,
 } from "../vendor/leptris-ts/leptris.js";
 import { engine } from "./engine.js";
 import { toDOM } from "./dom.js";
-import { initModel, valid_lexical } from "./model.js";
+import { DocumentFace, initModel, valid_lexical } from "./model.js";
 
 /** The most attributes one element may carry, namespace declarations
  * included (the XPath `@*` route counts them; the snapshot does not, but
@@ -681,12 +682,176 @@ export class Document {
   }
 }
 
-export async function parse(xml: string): Promise<Document> {
+/** The parser safety policy — the untrusted-document profile.
+ *
+ * The defaults mirror `ParserPolicy::default()` in moxml-rs: DOCTYPE is
+ * rejected (so neither XXE nor entity-expansion attacks can start), the
+ * entity expansion produced by a DOCTYPE is capped at 1 MiB, and
+ * element nesting is capped at 256 levels. An option left undefined
+ * keeps its default. */
+export interface ParseOptions {
+  /** Accept a DOCTYPE with an internal subset. Default `false`: any
+   * DOCTYPE is rejected. External entities, external DTD subsets and
+   * parameter entities are rejected whatever this says. */
+  allowDoctype?: boolean;
+  /** Cap on the total bytes produced by entity expansion (default
+   * 1 MiB, `1 << 20`). Only relevant when `allowDoctype` is true. The
+   * engine tier keeps its own 1 MB amplification budget, so a larger
+   * cap does not raise that bound. */
+  maxEntityExpansion?: number;
+  /** Cap on element nesting levels, root included (default 256,
+   * minimum 1). */
+  maxDepth?: number;
+}
+
+/** A parse option was given that the pinned moxml-rs wasm bundle cannot
+ * enforce yet: its `DocumentFace` predates the `parse_with_options`
+ * export. The option is refused loudly rather than silently dropped. */
+export class ParsePolicyUnavailableError extends Error {
+  readonly reason = "parse_policy_unavailable";
+  constructor(option: string) {
+    super(
+      `parse option "${option}" needs the moxml-rs wasm bundle's ` +
+        `DocumentFace.parse_with_options export; the vendored bundle predates it`,
+    );
+    this.name = "ParsePolicyUnavailableError";
+  }
+}
+
+/** The model-face export that enforces the parser policy (moxml-rs
+ * `DocumentFace.parse_with_options`). Probed dynamically so the package
+ * still runs against a bundle pinned before the export landed. */
+type PolicyParseFace = {
+  parse_with_options?: (
+    xml: Uint8Array,
+    allowDoctype?: boolean | null,
+    maxEntityExpansion?: number | null,
+    maxDepth?: number | null,
+  ) => DocumentFace;
+};
+
+const U32_MAX = 0xffff_ffff;
+const I32_MAX = 0x7fff_ffff;
+
+/** Whether the pinned moxml-ts wasm bundle carries the policy-aware
+ * parse export (`DocumentFace.parse_with_options`). */
+export function hasParsePolicyFace(): boolean {
+  return typeof (DocumentFace as unknown as PolicyParseFace).parse_with_options === "function";
+}
+
+function validateParseOptions(options: ParseOptions | undefined): ParseOptions {
+  if (options === undefined) return {};
+  if (typeof options !== "object" || options === null) {
+    throw new TypeError("parse options must be an object");
+  }
+  const { allowDoctype, maxEntityExpansion, maxDepth } = options;
+  if (allowDoctype !== undefined && typeof allowDoctype !== "boolean") {
+    throw new TypeError("parse options: allowDoctype must be a boolean");
+  }
+  if (
+    maxEntityExpansion !== undefined &&
+    (typeof maxEntityExpansion !== "number" ||
+      !Number.isInteger(maxEntityExpansion) ||
+      maxEntityExpansion < 0 ||
+      maxEntityExpansion > U32_MAX)
+  ) {
+    throw new TypeError("parse options: maxEntityExpansion must be an integer in 0..4294967295");
+  }
+  if (
+    maxDepth !== undefined &&
+    (typeof maxDepth !== "number" ||
+      !Number.isInteger(maxDepth) ||
+      maxDepth < 1 ||
+      maxDepth > I32_MAX)
+  ) {
+    throw new TypeError("parse options: maxDepth must be an integer in 1..2147483647");
+  }
+  return { allowDoctype, maxEntityExpansion, maxDepth };
+}
+
+const policyEncoder = new TextEncoder();
+
+/** The model face's policy verdicts (moxml-rs `Error` display). Anything
+ * else the reference reader rejects (malformed input) is left to the
+ * engine tier, whose parse produces the API's malformed-input error
+ * shape (line/column). */
+const POLICY_FAILURE =
+  /^(DOCTYPE is forbidden by the parser policy|external entities are never resolved|entity expansion limit exceeded|element nesting depth limit exceeded)/;
+
+/** Applies the parser policy through the moxml-rs model face before the
+ * engine tier parses. A no-op when the vendored bundle predates the
+ * export. */
+function enforceParsePolicy(xml: string, policy: ParseOptions): void {
+  const parseWithOptions = (DocumentFace as unknown as PolicyParseFace).parse_with_options;
+  if (parseWithOptions === undefined) return;
+  let face: DocumentFace;
+  try {
+    face = parseWithOptions(
+      policyEncoder.encode(xml),
+      policy.allowDoctype,
+      policy.maxEntityExpansion,
+      policy.maxDepth,
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (POLICY_FAILURE.test(message)) throw err;
+    return;
+  }
+  face.free();
+}
+
+/** Whether the policy face has to answer for this call. Without a
+ * DOCTYPE there are no declared entities (the only entities are the
+ * five predefined ones), so the DOCTYPE and entity-expansion knobs
+ * cannot trip; the engine's own parse already caps nesting (default
+ * 256, or the explicit `maxDepth` passed to it). `<!DOCTYPE` is the
+ * literal opening of a doctypedecl (XML 1.0, case-sensitive), so the
+ * substring scan cannot miss one. Explicit options still consult the
+ * face when the bundle carries it, for its verdict and error shape. */
+function needsPolicyParse(xml: string, policy: ParseOptions): boolean {
+  return (
+    xml.includes("<!DOCTYPE") ||
+    policy.allowDoctype !== undefined ||
+    policy.maxEntityExpansion !== undefined ||
+    policy.maxDepth !== undefined
+  );
+}
+
+function parseWithMaxDepth(xml: string, maxDepth: number): WasmDocument {
+  const options = new WasmParseOptions();
+  try {
+    // The engine's `max_depth` counts element levels with the root at 1
+    // (0 selects the engine default, 256). It counts open elements, so
+    // an empty leaf at the boundary is not counted; the policy face
+    // enforces the exact cap once the bundle carries it.
+    options.max_depth = maxDepth;
+    return WasmDocument.parse_with_options(xml, options);
+  } finally {
+    options.free();
+  }
+}
+
+/** Parses XML under the parser safety policy (the untrusted-document
+ * profile): DOCTYPE rejected, entity expansion capped at 1 MiB and
+ * nesting at 256 levels by default; see {@link ParseOptions}. */
+export async function parse(xml: string, options?: ParseOptions): Promise<Document> {
   await engine();
   await initModel();
+  const policy = validateParseOptions(options);
   const scan = scanSource(xml);
   if (scan.widest > MAX_ATTRIBUTES) throw new AttributeLimitError(scan.widest);
-  return new Document(new WasmDocument(xml), scan.mayTrap);
+  if (!hasParsePolicyFace()) {
+    if (policy.allowDoctype !== undefined) throw new ParsePolicyUnavailableError("allowDoctype");
+    if (policy.maxEntityExpansion !== undefined) {
+      throw new ParsePolicyUnavailableError("maxEntityExpansion");
+    }
+  }
+  if (needsPolicyParse(xml, policy)) enforceParsePolicy(xml, policy);
+  const native =
+    policy.maxDepth === undefined
+      ? new WasmDocument(xml)
+      : parseWithMaxDepth(xml, policy.maxDepth);
+  return new Document(native, scan.mayTrap);
 }
 
 const isSpace = (c: string): boolean => c === " " || c === "\t" || c === "\n" || c === "\r";

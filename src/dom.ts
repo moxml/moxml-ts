@@ -5,7 +5,11 @@
 // architecture's rule is "backend ≠ API". Honest boundary: moxml's
 // guarantees cover the parse and validation; post-conversion DOM
 // mutation happens outside the model (a sink, never a parser).
-import type { Document as MoxmlDocument, Node as MoxmlNode } from "./document.js";
+import type {
+  Document as MoxmlDocument,
+  Node as MoxmlNode,
+  ParseOptions,
+} from "./document.js";
 import { parse } from "./document.js";
 
 // Engine WasmNodeKind (leptris-rs wasmface enum).
@@ -144,9 +148,10 @@ export async function toDOM(doc: MoxmlDocument): Promise<Document> {
 
 /** Parse XML with leptris-grade parsing and hand back the platform
  * DOM — the entire platform toolbox (querySelector, document.evaluate,
- * XSLTProcessor, XMLSerializer) over one engine's parse. */
-export async function parseToDOM(xml: string): Promise<Document> {
-  return toDOM(await parse(xml));
+ * XSLTProcessor, XMLSerializer) over one engine's parse. Accepts the
+ * same parser-safety options as {@link parse}. */
+export async function parseToDOM(xml: string, options?: ParseOptions): Promise<Document> {
+  return toDOM(await parse(xml, options));
 }
 
 /** Parse HTML with leptris's WHATWG parser and hand back the

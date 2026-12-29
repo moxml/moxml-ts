@@ -183,11 +183,14 @@ describe("UPSTREAM gaps — CLOSED at leptris-v1.6.16 (the tier-2 faces shipped)
     expect(typeof (root.internal() as unknown as Record<string, unknown>)["remove_attribute"]).toBe("function");
   });
 
-  it("refuses an entity-expansion bomb by default (leptris 1.10.7 expansion budget)", async () => {
+  it("refuses an entity-expansion bomb by default (policy face or leptris 1.10.7 expansion budget)", async () => {
     const decls = ['<!ENTITY e1 "aaaaaaaaaa">'];
     for (let i = 2; i <= 6; i++) decls.push(`<!ENTITY e${i} "${`&e${i - 1};`.repeat(10)}">`);
+    // With the moxml-rs policy face the DOCTYPE itself is refused; while
+    // the pinned bundle predates the face the engine's expansion budget
+    // refuses the bomb.
     await expect(parse(`<!DOCTYPE r [${decls.join("")}]><r>&e6;</r>`)).rejects.toThrow(
-      /entity expansion limit exceeded/i,
+      /DOCTYPE is forbidden|entity expansion limit exceeded/i,
     );
   });
 

@@ -105,5 +105,32 @@ await run("model: lexical + wildcard + entity faces", async () => {
   eq(reg.primary_name_for_codepoint(160), "nbsp", "primary");
 });
 
+await run("parse policy: maxDepth and the default entity-bomb bound", async () => {
+  let rejected = false;
+  try {
+    // Three non-empty element levels (the engine counts open elements).
+    await parse("<a><b><c></c></b></a>", { maxDepth: 2 });
+  } catch {
+    rejected = true;
+  }
+  assert(rejected, "maxDepth rejects deeper nesting");
+  eq(
+    (await parse("<a><b><c></c></b></a>", { maxDepth: 3 })).rootName(),
+    "a",
+    "maxDepth admits at the limit",
+  );
+  const decls = ['<!ENTITY e1 "aaaaaaaaaa">'];
+  for (let i = 2; i <= 6; i++) decls.push(`<!ENTITY e${i} "${`&e${i - 1};`.repeat(10)}">`);
+  let bombRefused = false;
+  try {
+    await parse(`<!DOCTYPE r [${decls.join("")}]><r>&e6;</r>`);
+  } catch (e) {
+    bombRefused = /DOCTYPE is forbidden|entity expansion limit exceeded/i.test(
+      String(e && e.message ? e.message : e),
+    );
+  }
+  assert(bombRefused, "entity bomb refused by default");
+});
+
 window.__RESULTS = results;
 document.title = "moxml-ts-browser-done";

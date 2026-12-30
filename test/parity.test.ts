@@ -35,6 +35,9 @@ const CAPABILITY_KEYS = [
   "untrusted_profile",
   "data_plane_rows",
   "unified",
+  "yaml",
+  "json",
+  "toml",
 ].sort();
 
 describe("capabilities", () => {
@@ -53,6 +56,9 @@ describe("capabilities", () => {
     expect(report.parse_error_positions).toBe(true);
     expect(report.untrusted_profile).toBe(true);
     expect(report.data_plane_rows).toBe(true);
+    expect(report.yaml).toBe(true);
+    expect(report.json).toBe(true);
+    expect(report.toml).toBe(true);
     // Engine-backed faces this binding does not expose yet are
     // reported false, never shimmed.
     expect(report.xpath2).toBe(false);

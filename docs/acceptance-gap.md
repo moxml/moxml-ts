@@ -29,7 +29,7 @@ Opal surface from moxml/moxml-ruby) is unblocked pending owner sign-off.
 | yes | XSD-regex translation to the JS dialect (`translateRegexJs` — compile with `u`, test through the JS engine) |
 | yes | wildcard admission + exclusion (`WildcardFace`) |
 | yes | entity registry (`RegistryFace`) |
-| next moxml-rs bundle | parser safety policy (`DocumentFace.parse_with_options` — `parse(xml, { allowDoctype, maxEntityExpansion, maxDepth })`); the pinned v0.1.17 bundle predates the export |
+| yes | parser safety policy (`DocumentFace.parse_with_options` — `parse(xml, { allowDoctype, maxEntityExpansion, maxDepth })`) |
 
 The conformance runner (`test/conformance.test.ts`) drives **every
 row of all four families** of the vendored dataset (fetched at the

@@ -4,10 +4,10 @@
 // rejected, 1 MiB entity-expansion cap, 256 nesting levels.
 //
 // The policy check itself is the moxml-rs wasm model face
-// (DocumentFace.parse_with_options). The bundle pinned in
-// scripts/fetch-wasm.sh (v0.1.17) predates that export: the behavioral
-// assertions run whenever the export is present, and the refusal is
-// pinned while the pin still predates it.
+// (DocumentFace.parse_with_options), carried by the pinned bundle in
+// scripts/fetch-wasm.sh (moxml-rs v0.1.20): the behavioral assertions
+// run whenever the export is present, and the refusal is pinned for a
+// bundle that still predates it.
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   ParsePolicyUnavailableError,

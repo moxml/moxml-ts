@@ -793,16 +793,24 @@ function validateParseOptions(options: ParseOptions | undefined): ParseOptions {
 
 const policyEncoder = new TextEncoder();
 
-/** The model face's policy verdicts (moxml-rs `Error` display). Anything
- * else the reference reader rejects (malformed input) is left to the
- * engine tier, whose parse produces the API's malformed-input error
- * shape (line/column). */
-const POLICY_FAILURE =
-  /^(DOCTYPE is forbidden by the parser policy|external entities are never resolved|entity expansion limit exceeded|element nesting depth limit exceeded)/;
+/** The model face's malformed-input prefix (moxml-rs `Error::Malformed`
+ * display: "malformed XML at byte N: ..."). Every other refusal — the
+ * policy verdicts (DOCTYPE, external entity, entity expansion, depth)
+ * and the well-formedness violations (undefined entity, unbound prefix,
+ * duplicate attribute) — is authoritative. Malformed input is left to
+ * the engine tier, whose parse produces the API's malformed-input error
+ * shape (line/column) — except namespace-declaration violations, which
+ * the model reader also reports as malformed input ("the xml prefix and
+ * namespace are reserved", ...) and which stay authoritative. */
+const MALFORMED_INPUT = /^malformed XML at byte /;
+const NAMESPACE_VIOLATION =
+  /the xml prefix and namespace are reserved|a reserved namespace cannot be the default namespace|invalid namespace declaration|the xmlns namespace cannot be declared/i;
 
 /** Applies the parser policy through the moxml-rs model face before the
- * engine tier parses. A no-op when the vendored bundle predates the
- * export. */
+ * engine tier parses. The reference reader is the authoritative
+ * well-formedness and policy gate (the engine tier is lenient on some
+ * namespace and entity violations). A no-op when the vendored bundle
+ * predates the export. */
 function enforceParsePolicy(xml: string, policy: ParseOptions): void {
   const parseWithOptions = (DocumentFace as unknown as PolicyParseFace).parse_with_options;
   if (parseWithOptions === undefined) return;
@@ -816,27 +824,10 @@ function enforceParsePolicy(xml: string, policy: ParseOptions): void {
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (POLICY_FAILURE.test(message)) throw err;
-    return;
+    if (MALFORMED_INPUT.test(message) && !NAMESPACE_VIOLATION.test(message)) return;
+    throw err;
   }
   face.free();
-}
-
-/** Whether the policy face has to answer for this call. Without a
- * DOCTYPE there are no declared entities (the only entities are the
- * five predefined ones), so the DOCTYPE and entity-expansion knobs
- * cannot trip; the engine's own parse already caps nesting (default
- * 256, or the explicit `maxDepth` passed to it). `<!DOCTYPE` is the
- * literal opening of a doctypedecl (XML 1.0, case-sensitive), so the
- * substring scan cannot miss one. Explicit options still consult the
- * face when the bundle carries it, for its verdict and error shape. */
-function needsPolicyParse(xml: string, policy: ParseOptions): boolean {
-  return (
-    xml.includes("<!DOCTYPE") ||
-    policy.allowDoctype !== undefined ||
-    policy.maxEntityExpansion !== undefined ||
-    policy.maxDepth !== undefined
-  );
 }
 
 function parseWithMaxDepth(xml: string, maxDepth: number): WasmDocument {
@@ -868,7 +859,7 @@ export async function parse(xml: string, options?: ParseOptions): Promise<Docume
       throw new ParsePolicyUnavailableError("maxEntityExpansion");
     }
   }
-  if (needsPolicyParse(xml, policy)) enforceParsePolicy(xml, policy);
+  enforceParsePolicy(xml, policy);
   try {
     const native =
       policy.maxDepth === undefined

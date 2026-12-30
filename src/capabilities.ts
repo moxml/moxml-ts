@@ -39,6 +39,9 @@ export interface Capabilities {
   untrusted_profile: boolean;
   data_plane_rows: boolean;
   unified: boolean;
+  yaml: boolean;
+  json: boolean;
+  toml: boolean;
 }
 
 /**
@@ -74,6 +77,9 @@ export async function capabilities(): Promise<Capabilities> {
       untrusted_profile: true,
       data_plane_rows: true,
       unified: false,
+      yaml: true,
+      json: true,
+      toml: true,
     };
   } finally {
     descriptor.free();

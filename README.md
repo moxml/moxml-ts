@@ -127,7 +127,8 @@ model's capability names (the same key set every runtime reports).
 Engine-backed faces are descriptor-authoritative: a face answers `true`
 only when the engine's capability bitset serves it AND this binding
 exposes it. `engineCapabilityDescriptor()` returns the raw bitset and
-descriptor version.
+descriptor version. The engine-family format faces (`yaml`, `json`,
+`toml`) are reported in the same report.
 
 ```ts
 import { capabilities, compileXsdSet, parse } from "@moxml/moxml";

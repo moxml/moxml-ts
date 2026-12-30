@@ -51,6 +51,24 @@ console.log(doc.toXml());
 console.log(canonicalizeXml('<r b="2" a="1"/>')); // <r a="1" b="2"></r>
 ```
 
+## Compatibility layer: @xmldom/xmldom
+
+An opt-in, `@xmldom/xmldom`-compatible facade lives at the
+`@moxml/moxml/compat/xmldom` subpath: `DOMParser` (`text/xml`,
+`application/xml`, `text/html`, `image/svg+xml`), `XMLSerializer`,
+`DOMImplementation`, and the DOM Level 2 node surface over the public
+moxml-ts API (leptris parses; the model serializes).
+
+```ts
+import { DOMParser, XMLSerializer } from "@moxml/moxml/compat/xmldom";
+
+const doc = new DOMParser().parseFromString("<r><a/></r>", "application/xml");
+console.log(new XMLSerializer().serializeToString(doc)); // <r><a/></r>
+```
+
+See [docs/compat/xmldom.md](docs/compat/xmldom.md) for the covered API,
+the migration guide and differences.
+
 ## Parsing untrusted XML (parse policy)
 
 `parse(xml, options?)` (and `parseLive` / `parseToDOM`) accepts the parser

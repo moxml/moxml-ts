@@ -5,6 +5,7 @@
 import {
   WasmDocument,
   WasmParseOptions,
+  last_parse_error,
   type WasmAttribute,
   type WasmXPathResult as NativeXPathResult,
 } from "../vendor/leptris-ts/leptris.js";
@@ -34,6 +35,27 @@ export class AttributeLimitError extends Error {
       `element has ${count >= 0 ? `${count} attributes` : "too many attributes"}; the limit is ${limit} (namespace declarations included)`,
     );
     this.name = "AttributeLimitError";
+  }
+}
+
+/** A parse failure. `line` and `column` are 1-based (column counts
+ * Unicode scalar values); `offset` is the byte offset of the failure in
+ * the UTF-8 encoding of the source. Fields the engine could not report
+ * are undefined — never guessed. */
+export class ParseError extends Error {
+  readonly line?: number;
+  readonly column?: number;
+  readonly offset?: number;
+
+  constructor(
+    message: string,
+    options: { line?: number; column?: number; offset?: number; cause?: unknown } = {},
+  ) {
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = "ParseError";
+    this.line = options.line;
+    this.column = options.column;
+    this.offset = options.offset;
   }
 }
 
@@ -847,11 +869,61 @@ export async function parse(xml: string, options?: ParseOptions): Promise<Docume
     }
   }
   if (needsPolicyParse(xml, policy)) enforceParsePolicy(xml, policy);
-  const native =
-    policy.maxDepth === undefined
-      ? new WasmDocument(xml)
-      : parseWithMaxDepth(xml, policy.maxDepth);
-  return new Document(native, scan.mayTrap);
+  try {
+    const native =
+      policy.maxDepth === undefined
+        ? new WasmDocument(xml)
+        : parseWithMaxDepth(xml, policy.maxDepth);
+    return new Document(native, scan.mayTrap);
+  } catch (err) {
+    throw parseErrorFromEngine(err, xml);
+  }
+}
+
+/** The engine's structured failure (leptris-ts 1.6.16+) read after the
+ * parse throws; the engine stores the line and a 1-based BYTE column,
+ * which is converted to the model's 1-based character column and a byte
+ * offset. Without a recorded error the thrown message is kept as-is. */
+function parseErrorFromEngine(err: unknown, xml: string): ParseError {
+  const fallback = err instanceof Error ? err.message : String(err);
+  const native = last_parse_error();
+  if (native === undefined) return new ParseError(fallback, { cause: err });
+  const line = native.line;
+  const byteColumn = native.column;
+  const base = native.message || fallback;
+  native.free();
+  if (line <= 0 || byteColumn <= 0) {
+    return new ParseError(base, { line: line > 0 ? line : undefined, cause: err });
+  }
+  const { column, offset } = bytePositionToCharacters(xml, line, byteColumn);
+  return new ParseError(`${base} (line ${line}, column ${column})`, {
+    line,
+    column,
+    offset,
+    cause: err,
+  });
+}
+
+/** Converts the engine's 1-based line and 1-based byte column into the
+ * model's 1-based character column and the byte offset of the failing
+ * character in the UTF-8 encoding of `xml`. */
+function bytePositionToCharacters(
+  xml: string,
+  line: number,
+  byteColumn: number,
+): { column: number; offset: number } {
+  const bytes = new TextEncoder().encode(xml);
+  let lineStart = 0;
+  let currentLine = 1;
+  for (let i = 0; i < bytes.length && currentLine < line; i++) {
+    if (bytes[i] === 0x0a) {
+      currentLine += 1;
+      lineStart = i + 1;
+    }
+  }
+  const offset = Math.min(lineStart + byteColumn - 1, bytes.length);
+  const column = new TextDecoder().decode(bytes.subarray(lineStart, offset)).length + 1;
+  return { column, offset };
 }
 
 const isSpace = (c: string): boolean => c === " " || c === "\t" || c === "\n" || c === "\r";

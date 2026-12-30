@@ -110,6 +110,46 @@ The module graph reachable from the main entry contains no `node:*` imports, so 
 - `.github/workflows/scorecard.yml` runs OpenSSF Scorecard weekly and on default-branch pushes, publishes results to [api.scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/moxml/moxml-ts) and uploads SARIF to GitHub code scanning.
 - The full supply-chain story and reporting policy are in [moxml/moxml-ruby SECURITY.md](https://github.com/moxml/moxml-ruby/blob/main/SECURITY.md).
 
+## Source spans and diagnostics
+
+`parse()` throws a named `ParseError` for malformed input; the
+position fields are populated from the engine's structured parse error
+(leptris-ts ≥ 1.6.16). `line` and `column` are 1-based and `column`
+counts Unicode scalar values (the engine's byte column is converted);
+`offset` is the byte offset in the UTF-8 encoding of the source. Fields
+the engine could not report stay `undefined`.
+
+```ts
+import { parse, ParseError } from "@moxml/moxml";
+
+try {
+  await parse("<a>\n  <b>\n</a>");
+} catch (err) {
+  if (err instanceof ParseError) {
+    console.log(err.line, err.column, err.offset); // 3 5 14
+  }
+}
+```
+
+Cross-runtime capability matrix (1-based line/column; byte spans are
+half-open ranges into the bytes passed to the parser):
+
+| Location face | moxml-rs | moxml-py | moxml-ruby | moxml-ts |
+|---|---|---|---|---|
+| Parse error line/column | `Error::line_column(source)` | `MoxmlError.line` / `.column` | `ParseError#line` / `#column` where engine reports | `ParseError.line` / `.column` |
+| Parse error byte offset | `Error::offset()` | `MoxmlError.offset` | `ParseError#offset` where engine reports | `ParseError.offset` |
+| Recover diagnostics | `ParseDiagnostic.line` / `.column` | — | `parse_diagnostics` entries with `:line` / `:column` where engine reports | — |
+| Node full byte spans | `Document::node_span` / `node_source_span` / `attribute_spans`; `ElementRow.span` | `Document.node_span` / `node_source_span` / `attribute_spans`; `element_rows()` `span` / `attribute_spans` | `Node#source_span` nil (`source_spans: false` capability gate) | not exposed |
+| Node start byte offset | `Document::start_tag_span` | `Document.start_tag_span` | `Node#byte_offset` (leptris only) | not exposed |
+| Validation findings | XSD `line`/`column`/`path`/`span`; Schematron `location`; RELAX NG `line`/`column` | XSD/RELAX NG dicts `line`/`column`/`path` | XSD `line`/`column`/`path` where engine reports | `Schema.validate` returns string rows only |
+
+Gaps on this tier (not shimmed here — the vendored leptris-ts
+`WasmDocument` / `WasmNode` faces expose no node offsets, lines or byte
+spans, and `WasmSchema.last_errors()` returns strings without
+structured positions): node-level spans, `Node` line numbers, and
+structured XSD finding positions are unavailable; parse-error positions
+are the implemented location face.
+
 ## Roadmap
 
 See [docs/architecture.md](docs/architecture.md) for the layered architecture and phased plan (shared across moxml, moxml-rs, moxml-ts).

@@ -72,29 +72,17 @@ const dtd = await parse(
 ```
 
 The policy is enforced by the moxml-rs wasm model face
-(`DocumentFace.parse_with_options`). The bundle pinned in
-`scripts/fetch-wasm.sh` (v0.1.17) predates that export; until the pin rides
-the moxml-rs wasm release that carries it:
-
-- `maxDepth` is enforced by the engine tier (`WasmParseOptions.max_depth`,
-  default 256); the engine counts open elements, so an empty leaf at the
-  boundary is not counted (`<a><b/></a>` passes `maxDepth: 1`) until the
-  policy face is present;
-- an explicit `allowDoctype` or `maxEntityExpansion` throws
-  `ParsePolicyUnavailableError` instead of being silently dropped;
-- an entity bomb is still refused by the engine's default 1 MB expansion
-  budget, and the DOCTYPE itself is not rejected yet.
-
-Once the policy face is present, every parse consults the reference reader
-first: a DOCTYPE is rejected by default, the policy verdicts carry the
-model's clear errors ("DOCTYPE is forbidden by the parser policy",
-"element nesting depth limit exceeded", "entity expansion limit
-exceeded"), and the model's well-formedness violations the engine tier
-does not make — undefined entities, unbound namespace prefixes, duplicate
-expanded attributes, reserved/`xmlns` bindings — are refused. Malformed
-input still surfaces the engine tier's line/column error shape. The
-engine tier keeps its own 1 MB amplification budget, so a `maxEntityExpansion`
-above it does not raise the engine's bound.
+(`DocumentFace.parse_with_options`), carried by the pinned bundle
+(`scripts/fetch-wasm.sh`, moxml-rs v0.1.20). Every parse consults the
+reference reader first: a DOCTYPE is rejected by default, the policy
+verdicts carry the model's clear errors ("DOCTYPE is forbidden by the
+parser policy", "element nesting depth limit exceeded", "entity expansion
+limit exceeded"), and the model's well-formedness violations the engine
+tier does not make — undefined entities, unbound namespace prefixes,
+duplicate expanded attributes, reserved/`xmlns` bindings — are refused.
+Malformed input still surfaces the engine tier's line/column error shape.
+The engine tier keeps its own 1 MB amplification budget, so a
+`maxEntityExpansion` above it does not raise the engine's bound.
 
 ### Attack corpus
 
@@ -182,14 +170,6 @@ Permissions mirror [moxml/moxml-ruby](https://github.com/moxml/moxml-ruby) (staf
 ## Gaps that need a wasm export (not shimmed here)
 
 These need a change in moxml-rs / leptris, so they are not faked in TypeScript.
-
-- Parse options: the moxml-rs wasm bundle exports the parser policy
-  (`DocumentFace.parse_with_options`) in the release after the pinned
-  v0.1.17 bundle; moxml-ts wires `parse(xml, options?)` to it (see
-  Parsing untrusted XML). Until the pin rides that release, an explicit
-  `allowDoctype` / `maxEntityExpansion` is refused loudly and the engine's
-  default 1 MB expansion budget bounds an entity bomb; `maxDepth` already
-  works through the engine tier.
 
 Comment, CDATA and processing-instruction constructors, attribute removal
 and parse-error positions shipped in leptris-ts 1.6.16; the Document face

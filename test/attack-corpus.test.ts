@@ -5,12 +5,11 @@
 // required decision.
 //
 // The policy is enforced by the moxml-rs wasm model face
-// (DocumentFace.parse_with_options). The bundle pinned in
-// scripts/fetch-wasm.sh (v0.1.17) predates that export: the rows that
-// depend on it are skipped until the pin rides the moxml-rs wasm release,
-// while the rows the engine tier can answer still run. The rows the
-// moxml-ts API cannot answer identically are pinned as documented
-// divergences below.
+// (DocumentFace.parse_with_options), carried by the pinned bundle in
+// scripts/fetch-wasm.sh (moxml-rs v0.1.20). A bundle that predates the
+// export still skips the rows that depend on it; the rows the moxml-ts
+// API cannot answer identically are pinned as documented divergences
+// below.
 import { beforeAll, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import {
@@ -199,7 +198,7 @@ describe("attack corpus: every row answers the required decision", () => {
   for (const testCase of corpus.cases) {
     if (DIVERGENCES[testCase.id]) continue;
     if (!faceAvailable && needsPolicyFace(testCase)) {
-      it.skip(`${testCase.id} (pending the moxml-rs wasm bundle with DocumentFace.parse_with_options)`, () => {});
+      it.skip(`${testCase.id} (needs the moxml-rs wasm bundle with DocumentFace.parse_with_options)`, () => {});
       continue;
     }
     it(testCase.id, async () => {

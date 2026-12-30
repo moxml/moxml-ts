@@ -1,6 +1,6 @@
 {
   "name": "@moxml/moxml",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "The moxml XML processing model - TypeScript binding over moxml-rs + leptris-ts",
   "type": "module",
   "license": "MIT",

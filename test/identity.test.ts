@@ -9,6 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { parse } from "../src/document.js";
 import { canonicalDigestXml, canonicalizeXml, initModel } from "../src/model.js";
 import { serializeWithOptions } from "../src/engine.js";
@@ -18,7 +19,7 @@ type FamilyStatus = "pass" | "fail" | "unsupported";
 
 const corpusPath =
   process.env.IDENTITY_CORPUS ??
-  new URL("./data/identity-corpus.json", import.meta.url).pathname;
+  fileURLToPath(new URL("./data/identity-corpus.json", import.meta.url));
 const corpus = JSON.parse(readFileSync(corpusPath, "utf8"));
 const families: Record<string, Row[]> = corpus.cases;
 const results: Record<string, FamilyStatus> = {};

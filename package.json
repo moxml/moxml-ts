@@ -26,6 +26,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./compat/xmldom": {
+      "types": "./dist/compat/xmldom/index.d.ts",
+      "default": "./dist/compat/xmldom/index.js"
     }
   },
   "scripts": {

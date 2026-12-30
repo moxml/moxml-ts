@@ -36,6 +36,7 @@ export async function serializeWithOptions(
 }
 
 let initPromise: Promise<InitOutput> | null = null;
+let engineReady = false;
 
 function wasmUrl(): URL {
   return new URL("../vendor/leptris-ts/leptris_bg.wasm", import.meta.url);
@@ -62,6 +63,7 @@ export async function initEngine(input?: InitInput): Promise<void> {
   const pending = initPromise ?? (initPromise = startEngine(input));
   try {
     await pending;
+    engineReady = true;
   } catch (err) {
     // A failed attempt is not memoized: the caller may retry with a
     // different input (e.g. a compiled module after an auto-init that
@@ -71,11 +73,30 @@ export async function initEngine(input?: InitInput): Promise<void> {
   }
 }
 
+/** Whether the engine wasm is initialized (a successful `initEngine`
+ * has completed). Synchronous faces call this before touching the
+ * engine module. */
+export function isEngineReady(): boolean {
+  return engineReady;
+}
+
 /** The WHATWG HTML parse on the engine tier (the wasm face shipped
  * with the tier-2 faces; leptris-rs#22's ask). One engine everywhere:
  * HTML parses through leptris too, never a second parser. */
 export async function parseHtml(html: string): Promise<NativeDocument> {
   await initEngine();
+  return wasmParseHtml(html);
+}
+
+/** The synchronous twin of `parseHtml` for callers whose engine is
+ * already initialized (the compat facades await `initEngine()` at
+ * module load). Throws when the engine has not been initialized. */
+export function parseHtmlSync(html: string): NativeDocument {
+  if (!engineReady) {
+    throw new Error(
+      "parseHtmlSync requires an initialized engine: await initEngine() first",
+    );
+  }
   return wasmParseHtml(html);
 }
 

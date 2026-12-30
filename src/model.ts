@@ -44,6 +44,7 @@ export function canonicalDigestXml(xml: string, withComments = false): string {
 }
 
 let initPromise: Promise<ModelInitOutput> | null = null;
+let modelReady = false;
 
 function wasmUrl(): URL {
   return new URL("../vendor/moxml-ts/moxml_bg.wasm", import.meta.url);
@@ -70,6 +71,7 @@ export async function initModel(input?: ModelInitInput): Promise<void> {
   const pending = initPromise ?? (initPromise = startModel(input));
   try {
     await pending;
+    modelReady = true;
   } catch (err) {
     // A failed attempt is not memoized: the caller may retry with a
     // different input (e.g. a compiled module after an auto-init that
@@ -77,4 +79,11 @@ export async function initModel(input?: ModelInitInput): Promise<void> {
     if (initPromise === pending) initPromise = null;
     throw err;
   }
+}
+
+/** Whether the model wasm is initialized (a successful `initModel`
+ * has completed). Synchronous faces call this before touching the
+ * model module. */
+export function isModelReady(): boolean {
+  return modelReady;
 }

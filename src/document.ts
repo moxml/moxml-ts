@@ -9,9 +9,9 @@ import {
   type WasmAttribute,
   type WasmXPathResult as NativeXPathResult,
 } from "../vendor/leptris-ts/leptris.js";
-import { engine } from "./engine.js";
+import { engine, isEngineReady } from "./engine.js";
 import { toDOM } from "./dom.js";
-import { DocumentFace, initModel, valid_lexical } from "./model.js";
+import { DocumentFace, initModel, isModelReady, valid_lexical } from "./model.js";
 
 /** The most attributes one element may carry, namespace declarations
  * included (the XPath `@*` route counts them; the snapshot does not, but
@@ -844,12 +844,37 @@ function parseWithMaxDepth(xml: string, maxDepth: number): WasmDocument {
   }
 }
 
+/** A synchronous parse was requested before the engine and model wasm
+ * modules were initialized. */
+export class ParseSyncUnavailableError extends Error {
+  readonly reason = "parse_sync_unavailable";
+  constructor() {
+    super(
+      "parseSync requires initialized engine and model wasm modules: " +
+        "await initEngine() and initModel() first (the compat/xmldom " +
+        "module initializes both on import)",
+    );
+    this.name = "ParseSyncUnavailableError";
+  }
+}
+
 /** Parses XML under the parser safety policy (the untrusted-document
  * profile): DOCTYPE rejected, entity expansion capped at 1 MiB and
  * nesting at 256 levels by default; see {@link ParseOptions}. */
 export async function parse(xml: string, options?: ParseOptions): Promise<Document> {
   await engine();
   await initModel();
+  return parseSync(xml, options);
+}
+
+/** The synchronous twin of {@link parse}: same policy, same errors,
+ * for runtimes whose engine and model modules are already initialized
+ * (the compat/xmldom module awaits `initEngine()`/`initModel()` at
+ * import). Throws {@link ParseSyncUnavailableError} otherwise. */
+export function parseSync(xml: string, options?: ParseOptions): Document {
+  if (!isEngineReady() || !isModelReady()) {
+    throw new ParseSyncUnavailableError();
+  }
   const policy = validateParseOptions(options);
   const scan = scanSource(xml);
   if (scan.widest > MAX_ATTRIBUTES) throw new AttributeLimitError(scan.widest);

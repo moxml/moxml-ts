@@ -2,5 +2,8 @@ node_modules/
 dist/
 vendor/leptris-ts/
 vendor/moxml-ts/
+# Datasets are fetched at the moxml-rs pin (scripts/fetch-wasm.sh) except
+# the vendored corpora, which are committed with their runners.
 test/data/*
 !test/data/identity-corpus.json
+!test/data/attack-corpus.json

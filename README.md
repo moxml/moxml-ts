@@ -85,13 +85,34 @@ the moxml-rs wasm release that carries it:
 - an entity bomb is still refused by the engine's default 1 MB expansion
   budget, and the DOCTYPE itself is not rejected yet.
 
-Once the policy face is present, a DOCTYPE is rejected by default (and the
-reference face answers the policy verdicts, including the clear
-"DOCTYPE is forbidden by the parser policy" and "element nesting depth
-limit exceeded" errors). Documents without a DOCTYPE and without explicit
-options take the engine's parse only. The engine tier keeps its own 1 MB
-amplification budget, so a `maxEntityExpansion` above it does not raise the
-engine's bound.
+Once the policy face is present, every parse consults the reference reader
+first: a DOCTYPE is rejected by default, the policy verdicts carry the
+model's clear errors ("DOCTYPE is forbidden by the parser policy",
+"element nesting depth limit exceeded", "entity expansion limit
+exceeded"), and the model's well-formedness violations the engine tier
+does not make — undefined entities, unbound namespace prefixes, duplicate
+expanded attributes, reserved/`xmlns` bindings — are refused. Malformed
+input still surfaces the engine tier's line/column error shape. The
+engine tier keeps its own 1 MB amplification budget, so a `maxEntityExpansion`
+above it does not raise the engine's bound.
+
+### Attack corpus
+
+`test/attack-corpus.test.ts` drives every row of the vendored
+untrusted-document attack corpus (`test/data/attack-corpus.json`,
+mirrored from `moxml/moxml-testsuite`) through `parse(xml, options)` and
+asserts the required decision and reason code. While the pinned bundle
+predates the policy face, the policy-dependent rows are skipped and the
+engine-tier rows and default bomb bounds still run. Two rows are pinned
+as documented moxml-ts divergences:
+
+- `huge-attribute-count`: moxml-ts refuses an element past its
+  255-attribute representation limit (`AttributeLimitError`) before the
+  engine parse (the corpus note acknowledges a tighter per-element
+  attribute limit);
+- `malformed-encoding-utf8`: `parse` takes a JavaScript string, so
+  invalid UTF-8 bytes are rejected at the JS UTF-8 boundary and never
+  reach the parser.
 
 ## Initialization
 

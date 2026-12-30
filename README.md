@@ -102,6 +102,37 @@ as documented moxml-ts divergences:
   invalid UTF-8 bytes are rejected at the JS UTF-8 boundary and never
   reach the parser.
 
+## Runtime capabilities and XSD schema sets
+
+`capabilities()` reports the faces this package serves under the
+model's capability names (the same key set every runtime reports).
+Engine-backed faces are descriptor-authoritative: a face answers `true`
+only when the engine's capability bitset serves it AND this binding
+exposes it. `engineCapabilityDescriptor()` returns the raw bitset and
+descriptor version.
+
+```ts
+import { capabilities, compileXsdSet, parse } from "@moxml/moxml";
+
+const report = await capabilities();
+// { parse: true, dom: true, xpath: true, xsd: true, xsd_set: true,
+//   html: true, c14n: true, digest: true, ...; relaxng: false, ... }
+
+const schema = await compileXsdSet({
+  "schemas/note.xsd": noteXsd,
+  "schemas/types.xsd": typesXsd,
+});
+schema.validate(await parse("<note><to>x</to></note>"));
+```
+
+`compileXsdSet` compiles a schema set (every listed document's
+declarations merge into one schema; `xsd:import` / `xsd:include`
+`schemaLocation`s resolve relative to the referencing document's
+directory, so `"schemas/note.xsd"` with `schemaLocation="types.xsd"`
+registers `"schemas/types.xsd"`). Entries may be an array of
+`{ path, content }` or a `path -> content` mapping; the virtual file
+registry is cleared after the compile.
+
 ## Initialization
 
 The wasm engine starts on first use, or explicitly with `initEngine()` / `initModel()`:
@@ -150,7 +181,29 @@ half-open ranges into the bytes passed to the parser):
 | Recover diagnostics | `ParseDiagnostic.line` / `.column` | — | `parse_diagnostics` entries with `:line` / `:column` where engine reports | — |
 | Node full byte spans | `Document::node_span` / `node_source_span` / `attribute_spans`; `ElementRow.span` | `Document.node_span` / `node_source_span` / `attribute_spans`; `element_rows()` `span` / `attribute_spans` | `Node#source_span` nil (`source_spans: false` capability gate) | not exposed |
 | Node start byte offset | `Document::start_tag_span` | `Document.start_tag_span` | `Node#byte_offset` (leptris only) | not exposed |
-| Validation findings | XSD `line`/`column`/`path`/`span`; Schematron `location`; RELAX NG `line`/`column` | XSD/RELAX NG dicts `line`/`column`/`path` | XSD `line`/`column`/`path` where engine reports | `Schema.validate` returns string rows only |
+| Validation findings | XSD `line`/`column`/`path`/`span`; Schematron `location`; RELAX NG `line`/`column` | XSD/RELAX NG/Schematron dicts `line`/`column`/`path` | XSD `line`/`column`/`path` where engine reports | `Schema.validate` returns string rows only |
+
+Cross-runtime feature matrix (moxml#922):
+
+| Face | moxml-rs | moxml-py | moxml-ruby | moxml-ts |
+|---|---|---|---|---|
+| XPath 1.0 evaluation | `Document::xpath` / `XPathEvaluator` | `Document.xpath` / `xpath()` | `Document#xpath` | `Document.xpath` / `xpathTyped` |
+| XPath 2.0 / 3.1 lane | gap | gap | `Moxml::XPath2` (#897) | gap |
+| CSS selectors | `at_css` / `css` | `Document.css` / `css_to_xpath` | `Moxml::Css` / `#at_css` | `cssToXPath` / `querySelector` |
+| XSD validation | `xsd::Schema` | `XsdSchema` / `xsd_validate` | `Context#xsd` / `Moxml::XSD` | `compileXsd` / `Schema` |
+| XSD schema sets | `Schema::compile_set` | `XsdSchema.from_set` / `from_file` | `Context#xsd_set` / `xsd_file` | `compileXsdSet` |
+| RELAX NG | `relaxng::Schema` | `RelaxNgSchema` / `relaxng_validate` / `from_file` | `Context#relaxng` | gap (wasm export) |
+| ISO Schematron | `schematron::SchematronSchema` | `SchematronSchema` / `schematron_validate` | gap | gap |
+| Streaming C14N + digest | `pipeline::Pipeline` | `Streaming.canonicalize` / `Streaming.digest` | `Moxml::Streaming` (#894) | gap |
+| HTML5 parse | `Document::parse_html` | `parse_html` | `Context#parse_html` | `parseHtml` (engine tier) |
+| Source spans | `Document::node_span` etc. | `Document.node_span` etc. | gap (`source_spans: false`) | gap |
+| Parse error positions | `Error::line_column` | `MoxmlError.line` / `.column` / `.offset` | `ParseError#line` etc. | `ParseError.line` / `.column` / `.offset` |
+| Recover diagnostics | `ParseDiagnostic` | gap | `parse_diagnostics` | gap |
+| Untrusted-document profile | `ParserPolicy` | `parse(..., allow_doctype, max_entity_expansion, max_depth)` | `ParsePolicy` (#896) | `parse(xml, options)` (#64/#68) |
+| XML Signature | `signature::*` (#72) | `sign_xml` / `verify_signature` / `Key` | `Moxml::Signature` | gap |
+| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | gap |
+| Runtime capability report | `moxml::capabilities()` | `moxml.capabilities()` | `Adapter.capabilities` (#493) | `capabilities()` |
+| Data plane rows | `Document::element_rows` | `Document.element_rows()` | row contract / `lazy_bulk_rows` | `Document.elementRows()` |
 
 Gaps on this tier (not shimmed here — the vendored leptris-ts
 `WasmDocument` / `WasmNode` faces expose no node offsets, lines or byte
@@ -174,3 +227,16 @@ These need a change in moxml-rs / leptris, so they are not faked in TypeScript.
 Comment, CDATA and processing-instruction constructors, attribute removal
 and parse-error positions shipped in leptris-ts 1.6.16; the Document face
 exposes `createComment`, `createCData` and `createProcessingInstruction`.
+
+The remaining cross-runtime faces (#922) are reported `false` by
+`capabilities()` until the pinned wasm bundles export them:
+
+| Face | missing export |
+|---|---|
+| RELAX NG validation | leptris-ts wasm face (engine bit served, binding not bridged) |
+| ISO Schematron | leptris-ts / moxml-ts wasm face (engine is native-only in moxml-rs) |
+| XSLT | leptris-ts wasm face |
+| Streaming C14N / digest | streaming pipeline face (moxml-rs pipeline is native-only) |
+| XML Signature | moxml-rs signature is native-only (not in the wasm bundle) |
+| Node source spans | leptris-ts `WasmNode` / `WasmDocument` expose no byte offsets or spans |
+| Recover diagnostics | no WASM parse-diagnostics accessor |

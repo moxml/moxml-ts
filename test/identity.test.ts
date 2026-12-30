@@ -13,6 +13,15 @@ import { fileURLToPath } from "node:url";
 import { parse } from "../src/document.js";
 import { canonicalDigestXml, canonicalizeXml, initModel, strict_admission_findings } from "../src/model.js";
 import { parseHtml, serializeWithOptions } from "../src/engine.js";
+import {
+  parseJson,
+  parseToml,
+  parseYaml,
+  parseYamlAll,
+  serializeJson,
+  serializeToml,
+  serializeYaml,
+} from "../src/engines.js";
 import { compileXsd } from "../src/xsd.js";
 
 type Row = Record<string, any>;
@@ -133,6 +142,79 @@ function mapError(message: string): string {
     return "mismatched_tag";
   }
   return "malformed";
+}
+
+/** Canonical JSON text with object keys sorted, so structural equality
+ * ignores key order (JS object equality is not defined for maps). */
+function canonicalValue(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalValue).join(",")}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalValue(record[k])}`).join(",")}}`;
+  }
+  return value === undefined ? "undefined" : JSON.stringify(value);
+}
+
+function showValue(value: unknown): string {
+  try {
+    return canonicalValue(value);
+  } catch {
+    return String(value);
+  }
+}
+
+/** The yaml/json/toml families: `value` rows parse to the committed
+ * JSON value (and round-trip through the serializer; bytes are not
+ * pinned), `documents` rows answer the ordered YAML stream, `reject`
+ * rows must throw. */
+async function formatFailures(
+  rows: Row[],
+  parseRow: (input: string) => Promise<unknown>,
+  serializeRow: (value: unknown) => Promise<string>,
+  parseStreamRow?: (input: string) => Promise<unknown[]>,
+): Promise<string[]> {
+  const failures: string[] = [];
+  for (const row of rows) {
+    try {
+      if (row.reject === true) {
+        let accepted = true;
+        try {
+          await parseRow(row.input);
+        } catch {
+          accepted = false;
+        }
+        if (accepted) failures.push(`${row.id}: parsed without error, want rejection`);
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(row, "documents")) {
+        if (parseStreamRow === undefined) {
+          failures.push(`${row.id}: no stream parser for a documents row`);
+          continue;
+        }
+        const got = await parseStreamRow(row.input);
+        if (canonicalValue(got) !== canonicalValue(row.documents)) {
+          failures.push(`${row.id}: documents got ${showValue(got)}, want ${showValue(row.documents)}`);
+        }
+        continue;
+      }
+      const got = await parseRow(row.input);
+      if (canonicalValue(got) !== canonicalValue(row.value)) {
+        failures.push(`${row.id}: got ${showValue(got)}, want ${showValue(row.value)}`);
+        continue;
+      }
+      const text = await serializeRow(got);
+      const back = await parseRow(text);
+      if (canonicalValue(back) !== canonicalValue(row.value)) {
+        failures.push(`${row.id}: round-trip got ${showValue(back)}, want ${showValue(row.value)}`);
+      }
+    } catch (e: any) {
+      failures.push(`${row.id}: errored ${String(e?.message ?? e)}`);
+    }
+  }
+  return failures;
 }
 
 beforeAll(async () => {
@@ -331,5 +413,34 @@ describe("identity corpus: xsd", () => {
       }
     }
     recordFamily("xsd", failures);
+  });
+});
+
+describe("identity corpus: yaml", () => {
+  it("answers every value, document stream and rejection row", async () => {
+    const rows = families.yaml;
+    if (rows === undefined) return;
+    const failures = await formatFailures(rows, parseYaml, serializeYaml, parseYamlAll);
+    recordFamily("yaml", failures);
+  });
+});
+
+describe("identity corpus: json", () => {
+  it("answers every value and rejection row", async () => {
+    const rows = families.json;
+    if (rows === undefined) return;
+    const failures = await formatFailures(rows, parseJson, serializeJson);
+    recordFamily("json", failures);
+  });
+});
+
+describe("identity corpus: toml", () => {
+  it("answers every value and rejection row", async () => {
+    const rows = families.toml;
+    if (rows === undefined) return;
+    const failures = await formatFailures(rows, parseToml, (value) =>
+      serializeToml(value as Record<string, unknown>),
+    );
+    recordFamily("toml", failures);
   });
 });

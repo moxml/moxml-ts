@@ -1,18 +1,19 @@
 // The cross-runtime identity gate (moxml/moxml-ruby#878): every row of
 // the language-neutral identity corpus (tests/identity-corpus.json in
-// moxml/moxml-testsuite, vendored at test/data/identity-corpus.json)
+// moxml/moxml-testsuite, vendored at tests/data/identity-corpus.json)
 // must answer through the model exactly as the committed model answers
-// expect. Families: roundtrip, xpath, c14n, error_taxonomy,
-// entity_namespace. Set IDENTITY_CORPUS to run against another copy of
-// the corpus, and IDENTITY_RESULTS to write the per-family verdict JSON
-// the testsuite certifier consumes.
+// expect. Families this tier does not serve report "unsupported".
+// Set IDENTITY_CORPUS to run against another copy of the corpus, and
+// IDENTITY_RESULTS to write the per-family verdict JSON the testsuite
+// certifier consumes.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parse } from "../src/document.js";
-import { canonicalDigestXml, canonicalizeXml, initModel } from "../src/model.js";
-import { serializeWithOptions } from "../src/engine.js";
+import { canonicalDigestXml, canonicalizeXml, initModel, strict_admission_findings } from "../src/model.js";
+import { parseHtml, serializeWithOptions } from "../src/engine.js";
+import { compileXsd } from "../src/xsd.js";
 
 type Row = Record<string, any>;
 type FamilyStatus = "pass" | "fail" | "unsupported";
@@ -139,6 +140,11 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
+  // Families this tier does not serve are recorded capability gaps,
+  // never omitted (the certifier fails a missing family status).
+  for (const family of Object.keys(families)) {
+    if (results[family] === undefined) results[family] = "unsupported";
+  }
   const out = process.env.IDENTITY_RESULTS;
   if (out !== undefined) {
     writeFileSync(out, JSON.stringify({ typescript: results }, null, 2));
@@ -279,5 +285,47 @@ describe("identity corpus: entity_namespace", () => {
       }
     }
     recordFamily("entity_namespace", failures);
+  });
+});
+
+describe("identity corpus: html5", () => {
+  it("parses and serializes every HTML document to the committed bytes", async () => {
+    const failures: string[] = [];
+    for (const row of families.html5) {
+      try {
+        const doc = await parseHtml(row.input);
+        const got = doc.to_xml();
+        doc.free();
+        if (got !== row.output) {
+          failures.push(`${row.id}: got ${JSON.stringify(got)}, want ${JSON.stringify(row.output)}`);
+        }
+      } catch (e: any) {
+        failures.push(`${row.id}: errored ${String(e?.message ?? e)}`);
+      }
+    }
+    recordFamily("html5", failures);
+  });
+});
+
+describe("identity corpus: xsd", () => {
+  it("answers every schema/instance validity verdict", async () => {
+    const failures: string[] = [];
+    for (const row of families.xsd) {
+      try {
+        const schema = await compileXsd(row.schema);
+        const doc = await parse(row.xml);
+        const { valid } = schema.validate(doc);
+        const facadeValid =
+          valid && strict_admission_findings(row.schema, row.xml).length === 0;
+        schema.dispose();
+        doc.dispose();
+        if (facadeValid !== row.valid) {
+          failures.push(`${row.id}: valid got ${JSON.stringify(facadeValid)}, want ${JSON.stringify(row.valid)}`);
+        }
+      } catch (e: any) {
+        failures.push(`${row.id}: errored ${String(e?.message ?? e)}`);
+      }
+    }
+    recordFamily("xsd", failures);
   });
 });

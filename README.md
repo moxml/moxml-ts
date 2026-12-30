@@ -21,6 +21,14 @@ moxml-ts is the full TypeScript interface for the engine bindings:
 re-exported `leptris`, `yeptris` and `teptris` namespaces expose their full
 bindings.
 
+The format faces are asserted in the cross-runtime identity corpus
+(`test/identity.test.ts`, families `yaml`, `json` and `toml`, vendored
+at `test/data/identity-corpus.json`). Two engine-face behaviours are
+recorded as identity divergences in moxml-testsuite rather than
+normalized here: `parseJson` accepts YAML flow syntax beyond strict
+RFC 8259 (the engine's loader is YAML-based), and `parseYaml` does not
+resolve anchors/aliases (aliases materialize as `null`).
+
 ## Scope of this package
 
 - **Engine backend (v1, only)**: leptris-ts — the same engine everywhere, no browser-vs-Node divergence. Runs in browsers and Node.

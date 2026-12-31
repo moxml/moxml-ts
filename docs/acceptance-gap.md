@@ -35,3 +35,26 @@ The conformance runner (`test/conformance.test.ts`) drives **every
 row of all four families** of the vendored dataset (fetched at the
 moxml-rs pin) through these faces — 0 divergences; missing rows are
 failures.
+
+## Capability matrix — explicit unsupported decisions
+
+The runtime capability report (`src/capabilities.ts`, asserted by
+`test/parity.test.ts`) reports the 24 model capability keys. The `false` cells below
+are **explicit decisions**, not unexplained gaps (`moxml/moxml-ruby#983`):
+
+| Capability | Decision | Rationale |
+|---|---|---|
+| `xpath2` | Not supported (intentional) | XPath 2.0/3.1 is the Ruby reference lane by design (`moxml/moxml-ruby#897`); this package serves XPath 1.0 through leptris-ts. |
+| `relaxng` | Not exported | RELAX NG validation is a native-engine lane; the shipped WASM bundles do not export the schemas/validation objects. Use the native Rust/Python/Ruby runtime or MCP/CLI. |
+| `schematron` | Not exported | ISO Schematron is a native-engine lane (XPath 2.0/3.1) not available in the WASM bundle. |
+| `xslt` | Not exported | XSLT transform is a native-engine lane and is not part of the WASM bundle's API surface. |
+| `streaming` | Not supported | Bounded-memory streaming C14N/digest needs the native IO pipeline; browser/Node WASM string APIs are not a streaming substrate. Use native bindings. |
+| `signature` | Not exported | XML Signature/XML Encryption/XAdES live in the native moxml-rs signature module (non-WASM crypto dependencies) and are not bridged into WASM. |
+| `source_spans` | Not exported | Node/attribute byte spans are not exposed by the shipped WASM engine tier; use native moxml-rs/moxml-py/moxml-ruby. |
+| `recover_diagnostics` | Not exported | Recover-mode parse diagnostics (`Document.parse_diagnostics`) exist in moxml-rs and moxml-py; `DocumentFace.parse_with_options` exports policy options only. |
+| `unified` | Deferred | The unified five-format model (`moxml-rs::unified`) is not exported by the WASM bundle; the TS package serves dedicated YAML/JSON/TOML format faces instead. |
+
+These decisions are also recorded in the generated capability-matrix
+rationales in `moxml/moxml-testsuite`; changing a decision requires
+updating this table, `src/capabilities.ts`, `test/parity.test.ts` and the
+matrix probes together.

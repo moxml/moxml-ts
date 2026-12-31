@@ -99,7 +99,7 @@ const dtd = await parse(
 
 The policy is enforced by the moxml-rs wasm model face
 (`DocumentFace.parse_with_options`), carried by the pinned bundle
-(`scripts/fetch-wasm.sh`, moxml-rs v0.1.21). Every parse consults the
+(`scripts/fetch-wasm.sh`, moxml-rs v0.1.22). Every parse consults the
 reference reader first: a DOCTYPE is rejected by default, the policy
 verdicts carry the model's clear errors ("DOCTYPE is forbidden by the
 parser policy", "element nesting depth limit exceeded", "entity expansion

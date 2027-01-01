@@ -607,7 +607,7 @@ export function formatFaces(): Record<string, FormatFaceStatus> {
     jsonl: {
       served: false,
       blocker: "moxml/moxml-rs#107",
-      note: "JSON Lines multi-document stream face is not exposed by the engine",
+      note: "moxml-rs 0.1.28 exposes JSON Lines natively (moxml::json::parse_lines), but the wasm bundle does not export it; the TS engine tier has no JSONL face",
     },
     yaml: {
       served: true,
@@ -647,28 +647,33 @@ export function formatFaces(): Record<string, FormatFaceStatus> {
     },
     jsonld: {
       served: false,
-      blocker: "moxml/moxml-rs#108",
-      note: "JSON-LD 1.1/1.2 processor awaits leptris/reptirs#2",
+      blocker: "leptris/reptirs#2",
+      note: "moxml-rs 0.1.28 lands the JSON-LD models and the reptirs capability (supported=false) native-only; the engine is not implemented and the face is not exported in the wasm bundle",
     },
     rdf: {
       served: false,
-      blocker: "moxml/moxml-rs#108",
-      note: "RDF dataset face awaits leptris/reptirs#1 and leptris/reptirs#2",
+      blocker: "leptris/reptirs#1",
+      note: "moxml-rs 0.1.28 lands the RDF dataset models and the reptirs capability (supported=false) native-only; the engine is not implemented and the face is not exported in the wasm bundle",
     },
     package: {
       served: false,
-      blocker: "moxml/moxml-rs#109",
-      note: "ZIP/OOXML/ODF/EPUB package face awaits leptris/leptris#2689",
+      blocker: "leptris/leptris#2689",
+      note: "moxml-rs 0.1.28 lands the OPC/OOXML/ODF/EPUB models and the package capability (supported=false) native-only; no package engine exists yet and the face is not exported in the wasm bundle",
+    },
+    shacl: {
+      served: false,
+      blocker: "leptris/reptirs#3",
+      note: "moxml-rs 0.1.28 lands the SHACL/ShEx models and the capability (supported=false) native-only; the engine is not implemented and the face is not exported in the wasm bundle",
     },
     schema_introspection: {
       served: false,
       blocker: "moxml/moxml-rs#110",
-      note: "XSD element/attribute/content-model introspection is not exported by the pinned wasm bundles; Schematron/XSLT are not bridged (moxml-rs#110, moxml-rs#111)",
+      note: "moxml-rs 0.1.28 lands moxml::introspection and moxml::dtd native-only; the wasm bundle does not export them and Schematron/XSLT are not bridged (moxml-rs#111)",
     },
     engine_selection_registry: {
       served: false,
       blocker: "moxml/moxml-rs#106",
-      note: "capability manifests and MOXML_ENGINE_* selection await moxml-rs#106; engineVersions() reports the available discovery",
+      note: "moxml-rs 0.1.28 lands moxml::engine_registry (manifests, priority selection, MOXML_ENGINE_* override, ABI check) native-only; the wasm bundle does not export it; engineVersions() reports the available discovery",
     },
   };
 }

@@ -6,7 +6,7 @@
 //
 // The policy is enforced by the moxml-rs wasm model face
 // (DocumentFace.parse_with_options), carried by the pinned bundle in
-// scripts/fetch-wasm.sh (moxml-rs v0.1.23). A bundle that predates the
+// scripts/fetch-wasm.sh (moxml-rs v0.1.28). A bundle that predates the
 // export still skips the rows that depend on it; the rows the moxml-ts
 // API cannot answer identically are pinned as documented divergences
 // below.

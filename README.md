@@ -53,13 +53,19 @@ blocked faces with the owning issue (never shimmed here):
 
 | Blocked face | Owning issue |
 |---|---|
-| JSON Lines multi-document stream | moxml/moxml-rs#107 |
-| JSON-LD 1.1/1.2 processor | moxml/moxml-rs#108 (leptris/reptirs#2) |
-| RDF dataset face | moxml/moxml-rs#108 (leptris/reptirs#1–#2) |
-| Package face (ZIP/OOXML/ODF/EPUB) | moxml/moxml-rs#109 (leptris/leptris#2689) |
-| XSD/schema introspection, Schematron, XSLT | moxml/moxml-rs#110, moxml/moxml-rs#111 (no wasm export) |
-| Engine selection registry / capability manifests | moxml/moxml-rs#106 |
+| JSON Lines multi-document stream | moxml/moxml-rs#107 (native-only in moxml-rs 0.1.28; not exported in the wasm bundle) |
+| JSON-LD 1.1/1.2 processor | leptris/reptirs#2 |
+| RDF dataset face | leptris/reptirs#1 |
+| Package face (ZIP/OOXML/ODF/EPUB) | leptris/leptris#2689 |
+| SHACL/ShEx | leptris/reptirs#3 |
+| XSD/schema introspection, Schematron, XSLT | moxml/moxml-rs#110, moxml/moxml-rs#111 (native-only; no wasm export) |
+| Engine selection registry / capability manifests | moxml/moxml-rs#106 (native-only in moxml-rs 0.1.28; not exported in the wasm bundle) |
 | Conformance corpus pin + report | moxml/conformance#1–#2 (no format-face vectors or corpus tag yet) |
+
+The wasm model bundle is pinned at moxml-rs v0.1.28
+(`scripts/fetch-wasm.sh`); it carries the model faces (DocumentFace,
+lexical table, wildcard, entity registry, strict admission, C14N +
+digest) and none of the native-only format/schema faces above.
 
 `rejectDuplicateKeys` runs the engine's validate door (schema `"json"`)
 before the strict parse and raises `FormatValidationError` carrying the
@@ -137,7 +143,7 @@ const dtd = await parse(
 
 The policy is enforced by the moxml-rs wasm model face
 (`DocumentFace.parse_with_options`), carried by the pinned bundle
-(`scripts/fetch-wasm.sh`, moxml-rs v0.1.23). Every parse consults the
+(`scripts/fetch-wasm.sh`, moxml-rs v0.1.28). Every parse consults the
 reference reader first: a DOCTYPE is rejected by default, the policy
 verdicts carry the model's clear errors ("DOCTYPE is forbidden by the
 parser policy", "element nesting depth limit exceeded", "entity expansion

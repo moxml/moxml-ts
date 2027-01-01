@@ -17,6 +17,8 @@ bound per language, never re-ported.
 | yes | builder (`createElement`/`createText`/`addChild`/`setAttribute`/`setRoot` — the placeholder root is replaced) |
 | yes | XPath 1.0 — string-value (`xpath`), count (`xpathCount`), and the FULL typed result (`xpathTyped`: nodeset/boolean/number/string) |
 | yes | XSD validation (`compileXsd` + `Schema.validate` — compile and validate expose together; no half-faces) |
+| yes | XSLT 1.0–3.0: `Stylesheet.compile`/`applyToString`/`applyTo`, top-level params, transform-scoped extension functions (`ExtensionFunctionTable`), streaming (`checkStreamable`, `streamToString`, `streamToSink`) and schema-aware compile/`validateSource` |
+| native only | record-window streaming (`Stylesheet.streamRecords`) — rides moxml's incremental streaming reader, not in the wasm bundle (`record_window_streaming: false`) |
 
 **The Opal acceptance baseline is covered.** Phase 4 (deleting the
 Opal surface from moxml/moxml-ruby) is unblocked pending owner sign-off.
@@ -47,7 +49,6 @@ are **explicit decisions**, not unexplained gaps (`moxml/moxml-ruby#983`):
 | `xpath2` | Not supported (intentional) | XPath 2.0/3.1 is the Ruby reference lane by design (`moxml/moxml-ruby#897`); this package serves XPath 1.0 through leptris-ts. |
 | `relaxng` | Not exported | RELAX NG validation is a native-engine lane; the shipped WASM bundles do not export the schemas/validation objects. Use the native Rust/Python/Ruby runtime or MCP/CLI. |
 | `schematron` | Not exported | ISO Schematron is a native-engine lane (XPath 2.0/3.1) not available in the WASM bundle. |
-| `xslt` | Not exported | XSLT transform is a native-engine lane: the libleptris XSLT C sources are compiled into the wasm engine bundles, but neither the leptris-ts wasm bridge nor `moxml-rs`'s native-only `xslt` module exports a wasm wrapper. `src/xslt.ts` exposes the cross-runtime API surface (`Stylesheet`, `xsltTransform`, `xsltCapabilities`, deterministic `ExtensionFunctionTable` validation) and rejects with `XsltUnsupportedError` rather than simulating output. Use the native runtimes. Upstream route: arrolio/arrolio-rs#219 (open) reaches wasm XSLT by calling `leptris::xslt` (`Stylesheet::compile` / `apply_string_with_params`, leptris 1.10.40, libleptris v1.10.37) directly and exporting `xslt_transform` / `render_xslt_pdf*`, while `moxml-rs` still cfg-excludes XSLT on wasm; moxml-ts stays unsupported until the pinned bundles export a wasm XSLT face (#81 stays open). Tracked by moxml/moxml-ts#81 / moxml/moxml-rs#111; blockers leptris/leptris#2693 (wasm XSLT exports), #2691 (streaming) and #2692 (schema-aware). |
 | `streaming` | Not supported | Bounded-memory streaming C14N/digest needs the native IO pipeline; browser/Node WASM string APIs are not a streaming substrate. Use native bindings. |
 | `signature` | Not exported | XML Signature/XML Encryption/XAdES live in the native moxml-rs signature module (non-WASM crypto dependencies) and are not bridged into WASM. |
 | `source_spans` | Not exported | Node/attribute byte spans are not exposed by the shipped WASM engine tier; use native moxml-rs/moxml-py/moxml-ruby. |
@@ -77,8 +78,8 @@ The format faces over the engine wasm are covered by
 Blocked here (never shimmed), with the owning issue in `formatFaces()`:
 JSON Lines (moxml-rs#107, native-only in 0.1.30), JSON-LD and RDF
 (leptris/reptirs#1–#2), package/ZIP (leptris/leptris#2689), SHACL/ShEx
-(leptris/reptirs#3), schema introspection / Schematron / XSLT
-(moxml-rs#110–#111: native-only in 0.1.30, no wasm export), engine
+(leptris/reptirs#3), schema introspection / Schematron
+(moxml-rs#110: native-only in 0.1.30, no wasm export), engine
 selection registry (moxml-rs#106: native-only in 0.1.30). The model
 wasm bundle is pinned at moxml-rs v0.1.30.
 

@@ -50,6 +50,7 @@ describe("capabilities", () => {
     expect(report.css).toBe(true);
     expect(report.xsd).toBe(true);
     expect(report.xsd_set).toBe(true);
+    expect(report.xslt).toBe(true);
     expect(report.c14n).toBe(true);
     expect(report.digest).toBe(true);
     expect(report.html).toBe(true);
@@ -64,7 +65,6 @@ describe("capabilities", () => {
     expect(report.xpath2).toBe(false);
     expect(report.relaxng).toBe(false);
     expect(report.schematron).toBe(false);
-    expect(report.xslt).toBe(false);
     expect(report.streaming).toBe(false);
     expect(report.signature).toBe(false);
     expect(report.source_spans).toBe(false);

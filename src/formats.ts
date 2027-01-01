@@ -668,7 +668,7 @@ export function formatFaces(): Record<string, FormatFaceStatus> {
     schema_introspection: {
       served: false,
       blocker: "moxml/moxml-rs#110",
-      note: "moxml-rs 0.1.30 lands moxml::introspection and moxml::dtd native-only; the wasm bundle does not export them and Schematron/XSLT are not bridged (moxml-rs#111)",
+      note: "moxml-rs 0.1.30 lands moxml::introspection and moxml::dtd native-only; the wasm bundle does not export them and Schematron is not bridged (moxml-rs#111)",
     },
     engine_selection_registry: {
       served: false,

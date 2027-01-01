@@ -138,7 +138,7 @@ await run("format faces: the served/blocked inventory is browser-safe", async ()
   eq(faces.json.served, true, "json served");
   eq(faces.cbor.served, true, "cbor served");
   eq(faces.jsonld.served, false, "jsonld blocked");
-  eq(faces.jsonld.blocker, "moxml/moxml-rs#108", "jsonld blocker");
+  eq(faces.jsonld.blocker, "leptris/reptirs#2", "jsonld blocker");
   assert(typeof ParseError === "function", "ParseError exported");
 });
 

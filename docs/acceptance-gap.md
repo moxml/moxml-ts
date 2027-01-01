@@ -75,7 +75,13 @@ The format faces over the engine wasm are covered by
 | yes | `engineVersions()` from the engine bindings |
 
 Blocked here (never shimmed), with the owning issue in `formatFaces()`:
-JSON Lines (moxml-rs#107), JSON-LD and RDF (moxml-rs#108 /
-leptris/reptirs#1–#2), package/ZIP (moxml-rs#109 / leptris/leptris#2689),
-schema introspection / Schematron / XSLT (moxml-rs#110–#111: no wasm
-export), engine selection registry (moxml-rs#106).
+JSON Lines (moxml-rs#107, native-only in 0.1.28), JSON-LD and RDF
+(leptris/reptirs#1–#2), package/ZIP (leptris/leptris#2689), SHACL/ShEx
+(leptris/reptirs#3), schema introspection / Schematron / XSLT
+(moxml-rs#110–#111: native-only in 0.1.28, no wasm export), engine
+selection registry (moxml-rs#106: native-only in 0.1.28). The model
+wasm bundle is pinned at moxml-rs v0.1.28.
+
+`engineVersions()` reads the engine bindings; the moxml-rs
+`moxml::engine_registry` report and capability manifests are
+native-only (Rust/Python runtimes).

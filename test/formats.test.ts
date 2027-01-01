@@ -480,13 +480,14 @@ describe("engine and format-face introspection", () => {
     expect(faces.cbor?.served).toBe(true);
     expect(faces.toml_document_model?.served).toBe(true);
     expect(faces.jsonschema?.served).toBe(true);
-    expect(faces.jsonld).toMatchObject({ served: false, blocker: "moxml/moxml-rs#108" });
-    expect(faces.rdf).toMatchObject({ served: false, blocker: "moxml/moxml-rs#108" });
-    expect(faces.package).toMatchObject({ served: false, blocker: "moxml/moxml-rs#109" });
+    expect(faces.jsonld).toMatchObject({ served: false, blocker: "leptris/reptirs#2" });
+    expect(faces.rdf).toMatchObject({ served: false, blocker: "leptris/reptirs#1" });
+    expect(faces.package).toMatchObject({ served: false, blocker: "leptris/leptris#2689" });
     expect(faces.engine_selection_registry).toMatchObject({
       served: false,
       blocker: "moxml/moxml-rs#106",
     });
+    expect(faces.shacl).toMatchObject({ served: false, blocker: "leptris/reptirs#3" });
     for (const entry of Object.values(faces)) {
       expect(typeof entry.served).toBe("boolean");
       if (!entry.served) expect(entry.blocker).toBeDefined();

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 const BUDGETS: Record<string, number> = {
   "vendor/leptris-ts/leptris_bg.wasm": 1_000_000,
-  "vendor/moxml-ts/moxml_bg.wasm": 400_000,
+  "vendor/moxml-ts/moxml_bg.wasm": 700_000,
 };
 
 function repoFile(path: string): string {

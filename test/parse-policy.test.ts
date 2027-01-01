@@ -5,7 +5,7 @@
 //
 // The policy check itself is the moxml-rs wasm model face
 // (DocumentFace.parse_with_options), carried by the pinned bundle in
-// scripts/fetch-wasm.sh (moxml-rs v0.1.23): the behavioral assertions
+// scripts/fetch-wasm.sh (moxml-rs v0.1.28): the behavioral assertions
 // run whenever the export is present, and the refusal is pinned for a
 // bundle that still predates it.
 import { beforeAll, describe, expect, it } from "vitest";
@@ -106,10 +106,22 @@ describe.skipIf(!hasParsePolicyFace())("parse policy face (moxml-rs wasm bundle)
     );
   });
 
-  it("rejects parameter entities even when allowDoctype is true", async () => {
-    await expect(parse('<!DOCTYPE r [<!ENTITY % pe "x">]><r/>', { allowDoctype: true })).rejects.toThrow(
-      /external entities are never resolved/,
-    );
+  it("accepts an internal parameter-entity declaration under allowDoctype (moxml-rs 0.1.28)", async () => {
+    // moxml-rs 0.1.28 added XML 1.0 internal parameter-entity support in
+    // its DTD parser: a declared-but-unreferenced internal PE is inert
+    // (never expanded, no external resolution), so it is accepted under
+    // allowDoctype; external parameter entities and PE references stay
+    // refused below and in the attack corpus.
+    const doc = await parse('<!DOCTYPE r [<!ENTITY % pe "x">]><r/>', { allowDoctype: true });
+    expect(doc.rootName()).toBe("r");
+  });
+
+  it("rejects external parameter entities even when allowDoctype is true", async () => {
+    await expect(
+      parse('<!DOCTYPE r [<!ENTITY % pe SYSTEM "file:///etc/passwd"> %pe;]><r/>', {
+        allowDoctype: true,
+      }),
+    ).rejects.toThrow(/external entities are never resolved/);
   });
 
   it("bounds entity expansion under allowDoctype with the default and a custom cap", async () => {

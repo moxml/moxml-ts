@@ -132,5 +132,15 @@ await run("parse policy: maxDepth and the default entity-bomb bound", async () =
   assert(bombRefused, "entity bomb refused by default");
 });
 
+await run("format faces: the served/blocked inventory is browser-safe", async () => {
+  const { formatFaces, ParseError } = await import("/dist/index.js");
+  const faces = formatFaces();
+  eq(faces.json.served, true, "json served");
+  eq(faces.cbor.served, true, "cbor served");
+  eq(faces.jsonld.served, false, "jsonld blocked");
+  eq(faces.jsonld.blocker, "moxml/moxml-rs#108", "jsonld blocker");
+  assert(typeof ParseError === "function", "ParseError exported");
+});
+
 window.__RESULTS = results;
 document.title = "moxml-ts-browser-done";

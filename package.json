@@ -1,6 +1,6 @@
 {
   "name": "@moxml/moxml",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "description": "The moxml XML processing model - TypeScript binding over moxml-rs + leptris-ts",
   "type": "module",
   "license": "MIT",
@@ -56,8 +56,8 @@
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.9.8",
-    "leptris": "^0.1.117",
-    "teptris": "^0.3.46",
-    "yeptris": "^0.6.114"
+    "leptris": "^0.1.139",
+    "teptris": "^0.3.52",
+    "yeptris": "^0.6.127"
   }
 }

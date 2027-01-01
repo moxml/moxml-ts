@@ -260,6 +260,17 @@ try {
   `moxml-rs`'s `xslt` module is native-only. Enabling wasm XSLT needs
   wasm-bindgen wrappers plus a bundle release; until then use the
   native runtimes.
+- Upstream route: arrolio/arrolio-rs#219 (open) shows wasm XSLT is
+  reachable through `leptris::xslt` directly — its wasm32 build calls
+  `leptris::xslt::Stylesheet::compile` / `apply_string_with_params`
+  (leptris 1.10.40, libleptris v1.10.37) and exports its own
+  `xslt_transform`, `render_xslt_pdf` and `render_xslt_pdf_report`
+  wasm-bindgen entry points, bypassing `moxml-rs`, whose `xslt` module
+  still cfg-excludes XSLT on wasm. `moxml-ts` cannot bind that path
+  yet: the pinned `moxml-wasm` / `leptris-ts` bundles export no XSLT
+  symbols, so moxml/moxml-ts#81 stays open until a wasm XSLT face
+  (moxml/moxml-rs#111, or `leptris::xslt` exports) ships in the pinned
+  bundles.
 - **Tracking (SOTA 2027)**: refs moxml/moxml-ts#81 and
   moxml/moxml-rs#111. Blockers: the wasm engine bundle must export
   `leptris_xslt_*` (leptris/leptris#2693 acceptance includes
@@ -338,7 +349,7 @@ Cross-runtime feature matrix (moxml#922):
 | Recover diagnostics | `ParseDiagnostic` | gap | `parse_diagnostics` | gap |
 | Untrusted-document profile | `ParserPolicy` | `parse(..., allow_doctype, max_entity_expansion, max_depth)` | `ParsePolicy` (#896) | `parse(xml, options)` (#64/#68) |
 | XML Signature | `signature::*` (#72) | `sign_xml` / `verify_signature` / `Key` | `Moxml::Signature` | gap |
-| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | API surface only (`XsltUnsupportedError`; wasm layer has no XSLT export) |
+| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | API surface only (`XsltUnsupportedError`; wasm layer has no XSLT export — arrolio/arrolio-rs#219 reaches wasm XSLT via `leptris::xslt` directly) |
 | Runtime capability report | `moxml::capabilities()` | `moxml.capabilities()` | `Adapter.capabilities` (#493) | `capabilities()` |
 | Data plane rows | `Document::element_rows` | `Document.element_rows()` | row contract / `lazy_bulk_rows` | `Document.elementRows()` |
 
@@ -372,7 +383,7 @@ The remaining cross-runtime faces (#922) are reported `false` by
 |---|---|
 | RELAX NG validation | leptris-ts wasm face (engine bit served, binding not bridged) |
 | ISO Schematron | leptris-ts / moxml-ts wasm face (engine is native-only in moxml-rs) |
-| XSLT | `leptris_xslt_*` wasm bindings in the engine bundle (C XSLT sources are compiled in; no wrapper is exported; moxml-rs#111). The TS API surface reports unsupported until a bundle release exports it. |
+| XSLT | `leptris_xslt_*` wasm bindings in the engine bundle (C XSLT sources are compiled in; no wrapper is exported; moxml-rs#111). arrolio/arrolio-rs#219 calls `leptris::xslt` directly and exports its own `xslt_transform` / `render_xslt_pdf*`; moxml-rs still cfg-excludes XSLT on wasm. The TS API surface reports unsupported until a bundle exports it. |
 | Streaming C14N / digest | streaming pipeline face (moxml-rs pipeline is native-only) |
 | XML Signature | moxml-rs signature is native-only (not in the wasm bundle) |
 | Node source spans | leptris-ts `WasmNode` / `WasmDocument` expose no byte offsets or spans |

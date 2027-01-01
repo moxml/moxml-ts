@@ -26,6 +26,12 @@ import type { Document } from "./document.js";
 // leptris_xslt_* wrapper, and moxml-rs's xslt module is native-only.
 // Enabling wasm XSLT needs wasm-bindgen wrappers in leptris-rs (and a
 // bundle release), then the moxml-ts binding maps this API onto them.
+// Upstream route (arrolio/arrolio-rs#219, open): wasm32 can call
+// leptris::xslt::Stylesheet::compile / apply_string_with_params
+// directly and export its own xslt_transform / render_xslt_pdf*
+// entry points while moxml-rs's xslt module stays cfg-excluded on
+// wasm. moxml-ts cannot bind that path until the pinned bundles export
+// an XSLT face; moxml/moxml-ts#81 stays open until then.
 // The named function table is also the callback mechanism that avoids
 // unrestricted JS re-entry across the wasm boundary; a future
 // wasm-bindgen face could additionally support js_sys::Function

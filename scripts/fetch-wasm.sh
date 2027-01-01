@@ -8,12 +8,12 @@
 # The pins live here (one line each) so a train bump is a one-line diff.
 set -euo pipefail
 
-LEPTRIS_RS_RELEASE="${LEPTRIS_RS_RELEASE:-leptris-v1.10.7}"
+LEPTRIS_RS_RELEASE="${LEPTRIS_RS_RELEASE:-leptris-v1.10.42}"
 MOXML_RS_RELEASE="${MOXML_RS_RELEASE:-v0.1.30}"
 
 # sha256 of each pinned download. A release bump changes these too; an
 # override of a *_RELEASE variable needs the matching *_SHA256 override.
-LEPTRIS_WASM_SHA256="${LEPTRIS_WASM_SHA256:-6f46da379fabf985d4118abdd39eb7c11ab4b8fe1db6a6a059e9002b034e2deb}"
+LEPTRIS_WASM_SHA256="${LEPTRIS_WASM_SHA256:-6208de7956d884d2cacc2daecaa3071c5fb42fcd562864cfb86ca44aaa292250}"
 MOXML_WASM_SHA256="${MOXML_WASM_SHA256:-d802ec335c3da3d40c60de571ab6bfd6dd2d961b1ccd7c62878895af333e346c}"
 CONFORMANCE_SHA256="${CONFORMANCE_SHA256:-6d4921c9bef9386bf942ce62d5e4227f439f424542284d8b607a7fdfa199567c}"
 ROWS_SHA256="${ROWS_SHA256:-ee2f4415106be2fb0d16373537c7785a841d90f435accb95d7dde3fa7768823c}"

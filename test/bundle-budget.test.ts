@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const BUDGETS: Record<string, number> = {
-  "vendor/leptris-ts/leptris_bg.wasm": 1_000_000,
+  // leptris-v1.10.42 (engine v1.10.39, incl. the wasm XSLT exports) is
+  // 2,132,039 bytes: the engine grew for XSLT extension/streaming/schema.
+  "vendor/leptris-ts/leptris_bg.wasm": 2_200_000,
   "vendor/moxml-ts/moxml_bg.wasm": 700_000,
 };
 

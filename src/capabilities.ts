@@ -15,6 +15,7 @@ const CAP_XPATH = 1 << 2;
 const CAP_HTML = 1 << 6;
 const CAP_XSD = 1 << 10;
 const CAP_XSD_SET = 1 << 11;
+const CAP_XSLT = 1 << 14;
 
 /** The model's capability names, one boolean per face. */
 export interface Capabilities {
@@ -65,7 +66,7 @@ export async function capabilities(): Promise<Capabilities> {
       xsd_set: serves(CAP_XSD_SET),
       relaxng: false,
       schematron: false,
-      xslt: false,
+      xslt: serves(CAP_XSLT),
       c14n: true,
       streaming: false,
       digest: true,

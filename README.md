@@ -58,7 +58,7 @@ blocked faces with the owning issue (never shimmed here):
 | RDF dataset face | leptris/reptirs#1 |
 | Package face (ZIP/OOXML/ODF/EPUB) | leptris/leptris#2689 |
 | SHACL/ShEx | leptris/reptirs#3 |
-| XSD/schema introspection, Schematron, XSLT | moxml/moxml-rs#110, moxml/moxml-rs#111 (native-only; no wasm export) |
+| XSD/schema introspection, Schematron | moxml/moxml-rs#110 (native-only; no wasm export) |
 | Engine selection registry / capability manifests | moxml/moxml-rs#106 (native-only in moxml-rs 0.1.30; not exported in the wasm bundle) |
 | Conformance corpus pin + report | moxml/conformance#1–#2 (no format-face vectors or corpus tag yet) |
 
@@ -204,82 +204,90 @@ registers `"schemas/types.xsd"`). Entries may be an array of
 `{ path, content }` or a `path -> content` mapping; the virtual file
 registry is cleared after the compile.
 
-## XSLT (API surface; wasm unsupported)
+## XSLT
 
-XSLT is a native-engine lane. The pinned wasm bundles
-(`leptris-ts` and `moxml-wasm`) export no XSLT symbols, so this package
-cannot compile or apply a stylesheet: `capabilities().xslt` and
-`xsltCapabilities()` report every XSLT face `false`.
-
-The cross-runtime API surface exists so callers can feature-detect
-without branching on runtime internals:
+XSLT 1.0 through 3.0 is served on the wasm engine tier: the leptris-rs
+wasm bundle exports compiled stylesheets, top-level param overrides,
+transform-scoped extension functions, XSLT 3.0 streaming with a chunked
+result sink, and schema-aware compile/source validation. `capabilities().xslt`
+and `xsltCapabilities()` report the served faces:
 
 ```ts
-import {
-  Stylesheet,
-  XsltUnsupportedError,
-  xsltCapabilities,
-  xsltTransform,
-  validateExtensionFunctionTable,
-} from "@moxml/moxml";
+import { Stylesheet, xsltTransform, xsltCapabilities } from "@moxml/moxml";
 
 xsltCapabilities();
-// { transform: false, params: false, extension_functions: false,
-//   result_streaming: false, record_window_streaming: false,
-//   schema_aware: false }
+// { transform: true, params: true, extension_functions: true,
+//   result_streaming: true, record_window_streaming: false,
+//   schema_aware: true }
 
-try {
-  await xsltTransform("<root/>", "<xsl:stylesheet/>", {
-    params: { label: "x" },
-    functions: { shout: { arity: 1, apply: (args) => args[0]!.toUpperCase() } },
-  });
-} catch (err) {
-  if (err instanceof XsltUnsupportedError) {
-    // err.reason === "xslt_unavailable"
-  }
-}
+const sheet = await Stylesheet.compile(`
+  <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+                  xmlns:my="urn:my" exclude-result-prefixes="my" version="1.0">
+    <xsl:param name="label" select="'default'"/>
+    <xsl:template match="/">
+      <out label="{$label}"><xsl:value-of select="my:shout(//item)"/></out>
+    </xsl:template>
+  </xsl:stylesheet>`);
+
+await sheet.applyToString("<r><item>hi</item></r>", {
+  params: { label: "L" },
+  functions: {
+    "my:shout": { arity: 1, apply: (args) => args[0]!.toUpperCase() },
+  },
+});
+// '<out label="L">HI</out>'
+
+// or compile-and-apply in one call
+await xsltTransform("<r><item>hi</item></r>", sheetSource);
 ```
 
-- `Stylesheet.compile(source)` / `Stylesheet#applyToString` /
-  `Stylesheet#applyTo` / `Stylesheet#streamRecords` and
-  `xsltTransform(xml, stylesheet, options)` carry the same shapes as
-  the native runtimes (`moxml-rs`, `moxml-py`, `moxml-c`). Every call
-  validates its options and then rejects with `XsltUnsupportedError`
-  (`reason: "xslt_unavailable"`); nothing is simulated.
-- `validateExtensionFunctionTable(table)` and
-  `validateTransformOptions(options)` implement the cross-runtime
-  extension-function registration contract today: names must be an XML
-  NCName or `prefix:local` QName, each entry has a synchronous
-  `apply(args)` string-to-string handler, and arity is an exact count or
-  `[min, max]` within 0-32. The named table is the deterministic
-  mechanism a wasm XSLT face will bind (no per-call JS closures), so the
-  same declaration ports across runtimes.
-- Feasibility: the libleptris XSLT C sources are already compiled into
-  the wasm engine bundles, but neither the leptris-rs wasm face nor the
-  leptris-ts bridge exports a `leptris_xslt_*` wrapper, and
-  `moxml-rs`'s `xslt` module is native-only. Enabling wasm XSLT needs
-  wasm-bindgen wrappers plus a bundle release; until then use the
-  native runtimes.
-- Upstream route: arrolio/arrolio-rs#219 (open) shows wasm XSLT is
-  reachable through `leptris::xslt` directly — its wasm32 build calls
-  `leptris::xslt::Stylesheet::compile` / `apply_string_with_params`
-  (leptris 1.10.40, libleptris v1.10.37) and exports its own
-  `xslt_transform`, `render_xslt_pdf` and `render_xslt_pdf_report`
-  wasm-bindgen entry points, bypassing `moxml-rs`, whose `xslt` module
-  still cfg-excludes XSLT on wasm. `moxml-ts` cannot bind that path
-  yet: the pinned `moxml-wasm` / `leptris-ts` bundles export no XSLT
-  symbols, so moxml/moxml-ts#81 stays open until a wasm XSLT face
-  (moxml/moxml-rs#111, or `leptris::xslt` exports) ships in the pinned
-  bundles.
-- **Tracking (SOTA 2027)**: refs moxml/moxml-ts#81 and
-  moxml/moxml-rs#111. Blockers: the wasm engine bundle must export
-  `leptris_xslt_*` (leptris/leptris#2693 acceptance includes
-  wasm/native; follow-up release in leptris-rs/leptris-ts), XSLT 3.0
-  streaming/event-result sink and virtual result-document output
-  (leptris/leptris#2691), schema-aware XSLT (leptris/leptris#2692).
-  This package implements the API surface, the typed unsupported error
-  and the deterministic extension-function table validation today; the
-  wasm face itself is not simulated.
+- `Stylesheet.compile(source, options?)` compiles a stylesheet;
+  `options.baseUri`, `options.xsd11` and `options.schemas` (virtual
+  schema documents, same shape as `compileXsdSet`, registered for the
+  compile and cleared afterwards) serve schema-aware stylesheets and
+  relative `schema-location` resolution. `Stylesheet#applyToString`
+  accepts an XML string or a moxml `Document` and returns the
+  serialized output; `Stylesheet#applyTo` returns a parsed `Document`
+  and rejects with `XsltError` (`xslt_non_xml_output`) for non-XML
+  output methods. Top-level `xsl:param` values are plain strings, bound
+  as XPath string literals (the libxslt/moxml convention).
+- **Extension functions** (`options.functions`) are transform-scoped
+  deterministic named tables: names are an XML NCName or
+  `prefix:local` QName, each entry declares an optional arity (exact
+  count or `[min, max]` within 0-32) and a synchronous
+  `apply(args: readonly string[]) => string` handler receiving
+  stringified XPath arguments. A prefixed name resolves its prefix
+  through the stylesheet's namespace declarations (or the engine's
+  pre-bound `fn`/`xs`/`math`/`map`/`array`/`err` namespaces); an
+  unbound prefix rejects with `xslt_extension_prefix_unbound`. A thrown
+  handler exception fails the transform through the XPath error
+  channel (`xsl:try` can catch it). Registrations are installed for the
+  one transform and released afterwards; `validateExtensionFunctionTable`
+  and `validateTransformOptions` validate the contract up front.
+- **XSLT 3.0 streaming**: `Stylesheet#checkStreamable()` runs the
+  static streamability check (XTSE3430 diagnostics reject with
+  `xslt_not_streamable`); `Stylesheet#streamToString(xml, options)`
+  transforms in streaming mode; `Stylesheet#streamToSink(xml, sink,
+  options)` delivers the result as consecutive `Uint8Array` chunks. A
+  sink exception aborts the transform. `options` carries
+  `requireStreamable`, `outputChunk` (flush threshold, default 64 KiB)
+  and `captureLimit` (default 1 MiB). Streamable stylesheets declare
+  `<xsl:mode streamable="yes"/>` and use grounded expressions.
+- **Schema-aware**: stylesheets with `<xsl:import-schema>` (inline
+  schema or a registered `schema-location`) compile schema-aware;
+  `Stylesheet#isSchemaAware()` reports it and
+  `Stylesheet#validateSource(xml)` validates a document/source against
+  the imported schema(s), rejecting invalid sources with
+  `XsltError` (`xslt_validation_failed`).
+- **Errors**: every failure is a typed `XsltError` carrying a stable
+  `reason` (`xslt_compile_failed`, `xslt_transform_failed`,
+  `xslt_not_streamable`, `xslt_validation_failed`,
+  `xslt_non_xml_output`, `xslt_extension_prefix_unbound`).
+- **Record-window streaming** (`Stylesheet#streamRecords`) is the one
+  native-only XSLT face (it rides moxml's incremental streaming reader,
+  absent from the wasm bundle); it rejects with `XsltUnsupportedError`
+  (`reason: "record_window_streaming_unavailable"`).
+  `xsltCapabilities().record_window_streaming` reports `false`.
 
 ## Initialization
 
@@ -349,7 +357,7 @@ Cross-runtime feature matrix (moxml#922):
 | Recover diagnostics | `ParseDiagnostic` | gap | `parse_diagnostics` | gap |
 | Untrusted-document profile | `ParserPolicy` | `parse(..., allow_doctype, max_entity_expansion, max_depth)` | `ParsePolicy` (#896) | `parse(xml, options)` (#64/#68) |
 | XML Signature | `signature::*` (#72) | `sign_xml` / `verify_signature` / `Key` | `Moxml::Signature` | gap |
-| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | API surface only (`XsltUnsupportedError`; wasm layer has no XSLT export — arrolio/arrolio-rs#219 reaches wasm XSLT via `leptris::xslt` directly) |
+| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | `Stylesheet` / `xsltTransform` (params, extension functions, streaming sink, schema-aware) |
 | Runtime capability report | `moxml::capabilities()` | `moxml.capabilities()` | `Adapter.capabilities` (#493) | `capabilities()` |
 | Data plane rows | `Document::element_rows` | `Document.element_rows()` | row contract / `lazy_bulk_rows` | `Document.elementRows()` |
 
@@ -383,7 +391,6 @@ The remaining cross-runtime faces (#922) are reported `false` by
 |---|---|
 | RELAX NG validation | leptris-ts wasm face (engine bit served, binding not bridged) |
 | ISO Schematron | leptris-ts / moxml-ts wasm face (engine is native-only in moxml-rs) |
-| XSLT | `leptris_xslt_*` wasm bindings in the engine bundle (C XSLT sources are compiled in; no wrapper is exported; moxml-rs#111). arrolio/arrolio-rs#219 calls `leptris::xslt` directly and exports its own `xslt_transform` / `render_xslt_pdf*`; moxml-rs still cfg-excludes XSLT on wasm. The TS API surface reports unsupported until a bundle exports it. |
 | Streaming C14N / digest | streaming pipeline face (moxml-rs pipeline is native-only) |
 | XML Signature | moxml-rs signature is native-only (not in the wasm bundle) |
 | Node source spans | leptris-ts `WasmNode` / `WasmDocument` expose no byte offsets or spans |

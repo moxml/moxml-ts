@@ -142,5 +142,73 @@ await run("format faces: the served/blocked inventory is browser-safe", async ()
   assert(typeof ParseError === "function", "ParseError exported");
 });
 
+await run("xslt: compile, apply, params and extension functions in the browser", async () => {
+  const { Stylesheet, xsltTransform, xsltCapabilities } = await import("/dist/index.js");
+  eq(xsltCapabilities().transform, true, "xslt transform capability");
+  eq(xsltCapabilities().extension_functions, true, "xslt extension capability");
+  const sheet = await Stylesheet.compile(
+    '<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:my="urn:my" exclude-result-prefixes="my" version="1.0">' +
+      '<xsl:output omit-xml-declaration="yes"/>' +
+      '<xsl:param name="label" select="\'default\'"/>' +
+      '<xsl:template match="/"><out label="{$label}"><xsl:value-of select="my:shout(//item)"/></out></xsl:template>' +
+      '</xsl:stylesheet>',
+  );
+  const out = await sheet.applyToString("<r><item>hi</item></r>", {
+    params: { label: "L" },
+    functions: { "my:shout": { arity: 1, apply: (args) => String(args[0]).toUpperCase() } },
+  });
+  eq(out, '<out label="L">HI</out>', "xslt apply with params + extension");
+  eq(
+    await xsltTransform("<r/>", '<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="1.0"><xsl:output omit-xml-declaration="yes"/><xsl:template match="/"><o/></xsl:template></xsl:stylesheet>'),
+    "<o/>",
+    "xsltTransform",
+  );
+});
+
+await run("xslt: streaming sink and schema-aware validation in the browser", async () => {
+  const { Stylesheet } = await import("/dist/index.js");
+  const streamable = await Stylesheet.compile(
+    '<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" version="3.0">' +
+      '<xsl:output omit-xml-declaration="yes"/>' +
+      '<xsl:mode streamable="yes"/>' +
+      '<xsl:template match="item"><row id="{@id}"><xsl:value-of select="name"/></row></xsl:template>' +
+      '<xsl:template match="/"><out><xsl:apply-templates select="r/item"/></out></xsl:template>' +
+      '</xsl:stylesheet>',
+  );
+  const chunks = [];
+  await streamable.streamToSink(
+    '<r><item id="a"><name>x</name></item><item id="b"><name>y</name></item></r>',
+    (chunk) => chunks.push(chunk),
+    { requireStreamable: true, outputChunk: 8 },
+  );
+  assert(chunks.length > 0, "stream chunks delivered");
+  const decoder = new TextDecoder();
+  eq(
+    chunks.map((c) => decoder.decode(c, { stream: true })).join(""),
+    '<out><row id="a">x</row><row id="b">y</row></out>',
+    "stream result",
+  );
+  const schemaAware = await Stylesheet.compile(
+    '<xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:xs="http://www.w3.org/2001/XMLSchema" exclude-result-prefixes="xs" version="3.0">' +
+      '<xsl:output omit-xml-declaration="yes"/>' +
+      '<xsl:import-schema><xs:schema>' +
+      '<xs:element name="doc"><xs:complexType><xs:sequence><xs:element name="n" type="xs:integer"/></xs:sequence></xs:complexType></xs:element>' +
+      '<xs:element name="n" type="xs:integer"/>' +
+      '</xs:schema></xsl:import-schema>' +
+      '<xsl:template match="/"><out><xsl:value-of select="data(/doc/n) + 1"/></out></xsl:template>' +
+      '</xsl:stylesheet>',
+  );
+  eq(await schemaAware.isSchemaAware(), true, "schema aware");
+  eq(await schemaAware.applyToString("<doc><n>7</n></doc>"), "<out>8</out>", "typed transform");
+  await schemaAware.validateSource("<doc><n>7</n></doc>");
+  let invalid = false;
+  try {
+    await schemaAware.validateSource("<doc><n>oops</n></doc>");
+  } catch {
+    invalid = true;
+  }
+  assert(invalid, "invalid source rejected");
+});
+
 window.__RESULTS = results;
 document.title = "moxml-ts-browser-done";

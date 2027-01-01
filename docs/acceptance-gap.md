@@ -47,7 +47,7 @@ are **explicit decisions**, not unexplained gaps (`moxml/moxml-ruby#983`):
 | `xpath2` | Not supported (intentional) | XPath 2.0/3.1 is the Ruby reference lane by design (`moxml/moxml-ruby#897`); this package serves XPath 1.0 through leptris-ts. |
 | `relaxng` | Not exported | RELAX NG validation is a native-engine lane; the shipped WASM bundles do not export the schemas/validation objects. Use the native Rust/Python/Ruby runtime or MCP/CLI. |
 | `schematron` | Not exported | ISO Schematron is a native-engine lane (XPath 2.0/3.1) not available in the WASM bundle. |
-| `xslt` | Not exported | XSLT transform is a native-engine lane and is not part of the WASM bundle's API surface. |
+| `xslt` | Not exported | XSLT transform is a native-engine lane: the libleptris XSLT C sources are compiled into the wasm engine bundles, but neither the leptris-ts wasm bridge nor `moxml-rs`'s native-only `xslt` module exports a wasm wrapper. `src/xslt.ts` exposes the cross-runtime API surface (`Stylesheet`, `xsltTransform`, `xsltCapabilities`, deterministic `ExtensionFunctionTable` validation) and rejects with `XsltUnsupportedError` rather than simulating output. Use the native runtimes. |
 | `streaming` | Not supported | Bounded-memory streaming C14N/digest needs the native IO pipeline; browser/Node WASM string APIs are not a streaming substrate. Use native bindings. |
 | `signature` | Not exported | XML Signature/XML Encryption/XAdES live in the native moxml-rs signature module (non-WASM crypto dependencies) and are not bridged into WASM. |
 | `source_spans` | Not exported | Node/attribute byte spans are not exposed by the shipped WASM engine tier; use native moxml-rs/moxml-py/moxml-ruby. |

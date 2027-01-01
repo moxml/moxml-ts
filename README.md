@@ -216,6 +216,15 @@ try {
   `moxml-rs`'s `xslt` module is native-only. Enabling wasm XSLT needs
   wasm-bindgen wrappers plus a bundle release; until then use the
   native runtimes.
+- **Tracking (SOTA 2027)**: refs moxml/moxml-ts#81 and
+  moxml/moxml-rs#111. Blockers: the wasm engine bundle must export
+  `leptris_xslt_*` (leptris/leptris#2693 acceptance includes
+  wasm/native; follow-up release in leptris-rs/leptris-ts), XSLT 3.0
+  streaming/event-result sink and virtual result-document output
+  (leptris/leptris#2691), schema-aware XSLT (leptris/leptris#2692).
+  This package implements the API surface, the typed unsupported error
+  and the deterministic extension-function table validation today; the
+  wasm face itself is not simulated.
 
 ## Initialization
 

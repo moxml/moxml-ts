@@ -58,3 +58,24 @@ These decisions are also recorded in the generated capability-matrix
 rationales in `moxml/moxml-testsuite`; changing a decision requires
 updating this table, `src/capabilities.ts`, `test/parity.test.ts` and the
 matrix probes together.
+
+## Format faces (moxml-ts#80)
+
+The format faces over the engine wasm are covered by
+`test/formats.test.ts` and enumerated by `formatFaces()`:
+
+| served | face |
+|---|---|
+| yes | strict RFC 8259 `parseJson` (with `rejectDuplicateKeys`), engine `serializeJson` |
+| yes | `validateFormat` / `isValidFormat` diagnostics (duplicate keys, JSON Schema 2020-12) |
+| yes | `JsonSchema` (compile once, validate many) |
+| yes | CBOR `parseCbor` / `parseCborAll` / `serializeCbor` / `serializeCborAll` (canonical encode by default) |
+| yes | YAML event stream (`parseYamlEvents`) and streaming document walk (`eachYamlDocument`, `parseYamlAllAsync`, `parseYamlAsync`) |
+| yes | TOML document model (`TomlDocument`: key-path lookup, sourcemap/spans, format-preserving edits), `validateToml`, `TomlSchema` |
+| yes | `engineVersions()` from the engine bindings |
+
+Blocked here (never shimmed), with the owning issue in `formatFaces()`:
+JSON Lines (moxml-rs#107), JSON-LD and RDF (moxml-rs#108 /
+leptris/reptirs#1–#2), package/ZIP (moxml-rs#109 / leptris/leptris#2689),
+schema introspection / Schematron / XSLT (moxml-rs#110–#111: no wasm
+export), engine selection registry (moxml-rs#106).

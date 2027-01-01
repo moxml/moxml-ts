@@ -23,11 +23,49 @@ bindings.
 
 The format faces are asserted in the cross-runtime identity corpus
 (`test/identity.test.ts`, families `yaml`, `json` and `toml`, vendored
-at `test/data/identity-corpus.json`). Two engine-face behaviours are
-recorded as identity divergences in moxml-testsuite rather than
-normalized here: `parseJson` accepts YAML flow syntax beyond strict
-RFC 8259 (the engine's loader is YAML-based), and `parseYaml` does not
-resolve anchors/aliases (aliases materialize as `null`).
+at `test/data/identity-corpus.json`). `parseJson` is strict RFC 8259
+through the engine's strict-JSON door (YAML flow syntax is refused,
+matching moxml-rs and moxml-py); `parseYaml` still materializes aliases
+as `null` — the anchor/alias/tag/marker document model is the event
+stream (`parseYamlEvents`), which preserves them.
+
+### Format faces beyond the core wrappers (moxml-ts#80)
+
+The engine wasm owns the format algorithms; these faces shape values
+and errors only. Every parse failure is a `ParseError` carrying the
+1-based `line`/`column` and byte `offset` the engine reported.
+
+| Face | API |
+|---|---|
+| Strict JSON | `parseJson(input, { rejectDuplicateKeys? })`, `serializeJson(value, { pretty?, indent? })` |
+| Format diagnostics | `validateFormat(input, { schema? \| jsonSchema? })`, `isValidFormat` |
+| JSON Schema 2020-12 | `compileJsonSchema(schema)` → `JsonSchema` (`.validate`, `.isValid`, `.dispose`), `validateJsonSchema` |
+| CBOR (RFC 8949) | `parseCbor` / `parseCborAll` (strict decode option), `serializeCbor` / `serializeCborAll` (canonical by default) |
+| YAML document model | `parseYamlEvents(input)` — document markers, anchors/aliases, tags, styles, marks |
+| YAML streaming | `eachYamlDocument(input)` (tolerant, one item per document), `parseYamlAllAsync`, `parseYamlAsync` |
+| TOML document model | `parseTomlDocument(source, { strictToml10?, exact? })` → `TomlDocument` (`.get(path)`, `.span(path)`, `.sourcemap()`, `.dump()`, `.emitPreserving()`, `.setValue` / `.tableSet` / `.tableRemove` / `.arrayAppend` / `.renameKey` / `.removeTable`) |
+| TOML diagnostics | `validateToml(source, options?)` |
+| TOML ↔ JSON Schema | `compileTomlSchema(schema)` → `TomlSchema` (`.validate(toml)`, `.isValid(toml)`, `.dispose()`) |
+| Engine introspection | `engineVersions()`, `formatFaces()` |
+
+`formatFaces()` is the machine-readable inventory of served faces and
+blocked faces with the owning issue (never shimmed here):
+
+| Blocked face | Owning issue |
+|---|---|
+| JSON Lines multi-document stream | moxml/moxml-rs#107 |
+| JSON-LD 1.1/1.2 processor | moxml/moxml-rs#108 (leptris/reptirs#2) |
+| RDF dataset face | moxml/moxml-rs#108 (leptris/reptirs#1–#2) |
+| Package face (ZIP/OOXML/ODF/EPUB) | moxml/moxml-rs#109 (leptris/leptris#2689) |
+| XSD/schema introspection, Schematron, XSLT | moxml/moxml-rs#110, moxml/moxml-rs#111 (no wasm export) |
+| Engine selection registry / capability manifests | moxml/moxml-rs#106 |
+| Conformance corpus pin + report | moxml/conformance#1–#2 (no format-face vectors or corpus tag yet) |
+
+`rejectDuplicateKeys` runs the engine's validate door (schema `"json"`)
+before the strict parse and raises `FormatValidationError` carrying the
+whole diagnostic report; the default keeps the last value (the
+moxml-rs/moxml-py engine law). The Rust/ABI validate face that brings
+the option to every runtime is moxml/moxml-rs#107.
 
 ## Scope of this package
 
@@ -262,8 +300,13 @@ The remaining cross-runtime faces (#922) are reported `false` by
 |---|---|
 | RELAX NG validation | leptris-ts wasm face (engine bit served, binding not bridged) |
 | ISO Schematron | leptris-ts / moxml-ts wasm face (engine is native-only in moxml-rs) |
-| XSLT | leptris-ts wasm face |
+| XSLT | leptris-ts wasm face (moxml-rs#111) |
 | Streaming C14N / digest | streaming pipeline face (moxml-rs pipeline is native-only) |
 | XML Signature | moxml-rs signature is native-only (not in the wasm bundle) |
 | Node source spans | leptris-ts `WasmNode` / `WasmDocument` expose no byte offsets or spans |
 | Recover diagnostics | no WASM parse-diagnostics accessor |
+| XSD/schema introspection | no wasm export from the leptris-rs bundle (moxml-rs#110) |
+| JSONL, JSON-LD, RDF, package faces | engine tier does not expose them (moxml-rs#107–#109) |
+
+The format-face blockers are reported programmatically by
+`formatFaces()`; see "Format faces beyond the core wrappers" above.

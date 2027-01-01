@@ -19,10 +19,13 @@ describe("engine family: leptris-ts / yeptris-ts / teptris-ts", () => {
     expect(typeof teptris?.init).toBe("function");
   });
 
-  it("parses and serializes JSON through yeptris-ts", async () => {
+  it("parses strict JSON and serializes through the yeptris-ts JSON writer", async () => {
     const value = (await parseJson('{"name":"Ada","n":1}')) as { name: string; n: number };
     expect(value.name).toBe("Ada");
     expect(await serializeJson(value)).toContain('"name":"Ada"');
+    // strict RFC 8259: YAML flow syntax is refused (the old YAML-door
+    // divergence is closed)
+    await expect(parseJson("{name: Ada}")).rejects.toThrow(/not strict JSON/);
   });
 
   it("parses and serializes YAML through yeptris-ts", async () => {

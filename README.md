@@ -204,6 +204,72 @@ registers `"schemas/types.xsd"`). Entries may be an array of
 `{ path, content }` or a `path -> content` mapping; the virtual file
 registry is cleared after the compile.
 
+## XSLT (API surface; wasm unsupported)
+
+XSLT is a native-engine lane. The pinned wasm bundles
+(`leptris-ts` and `moxml-wasm`) export no XSLT symbols, so this package
+cannot compile or apply a stylesheet: `capabilities().xslt` and
+`xsltCapabilities()` report every XSLT face `false`.
+
+The cross-runtime API surface exists so callers can feature-detect
+without branching on runtime internals:
+
+```ts
+import {
+  Stylesheet,
+  XsltUnsupportedError,
+  xsltCapabilities,
+  xsltTransform,
+  validateExtensionFunctionTable,
+} from "@moxml/moxml";
+
+xsltCapabilities();
+// { transform: false, params: false, extension_functions: false,
+//   result_streaming: false, record_window_streaming: false,
+//   schema_aware: false }
+
+try {
+  await xsltTransform("<root/>", "<xsl:stylesheet/>", {
+    params: { label: "x" },
+    functions: { shout: { arity: 1, apply: (args) => args[0]!.toUpperCase() } },
+  });
+} catch (err) {
+  if (err instanceof XsltUnsupportedError) {
+    // err.reason === "xslt_unavailable"
+  }
+}
+```
+
+- `Stylesheet.compile(source)` / `Stylesheet#applyToString` /
+  `Stylesheet#applyTo` / `Stylesheet#streamRecords` and
+  `xsltTransform(xml, stylesheet, options)` carry the same shapes as
+  the native runtimes (`moxml-rs`, `moxml-py`, `moxml-c`). Every call
+  validates its options and then rejects with `XsltUnsupportedError`
+  (`reason: "xslt_unavailable"`); nothing is simulated.
+- `validateExtensionFunctionTable(table)` and
+  `validateTransformOptions(options)` implement the cross-runtime
+  extension-function registration contract today: names must be an XML
+  NCName or `prefix:local` QName, each entry has a synchronous
+  `apply(args)` string-to-string handler, and arity is an exact count or
+  `[min, max]` within 0-32. The named table is the deterministic
+  mechanism a wasm XSLT face will bind (no per-call JS closures), so the
+  same declaration ports across runtimes.
+- Feasibility: the libleptris XSLT C sources are already compiled into
+  the wasm engine bundles, but neither the leptris-rs wasm face nor the
+  leptris-ts bridge exports a `leptris_xslt_*` wrapper, and
+  `moxml-rs`'s `xslt` module is native-only. Enabling wasm XSLT needs
+  wasm-bindgen wrappers plus a bundle release; until then use the
+  native runtimes.
+- **Tracking (SOTA 2027)**: refs moxml/moxml-ts#81 and
+  moxml/moxml-rs#111. Blockers: the wasm engine bundle must export
+  `leptris_xslt_*` (leptris/leptris#2693 acceptance includes
+  wasm/native; follow-up release in leptris-rs/leptris-ts), XSLT 3.0
+  streaming/event-result sink and virtual result-document output
+  (leptris/leptris#2691), schema-aware XSLT (leptris/leptris#2692).
+  This package implements the API surface, the typed unsupported error
+  and the deterministic extension-function table validation today; the
+  wasm face itself is not simulated.
+
 ## Initialization
 
 The wasm engine starts on first use, or explicitly with `initEngine()` / `initModel()`:
@@ -272,7 +338,7 @@ Cross-runtime feature matrix (moxml#922):
 | Recover diagnostics | `ParseDiagnostic` | gap | `parse_diagnostics` | gap |
 | Untrusted-document profile | `ParserPolicy` | `parse(..., allow_doctype, max_entity_expansion, max_depth)` | `ParsePolicy` (#896) | `parse(xml, options)` (#64/#68) |
 | XML Signature | `signature::*` (#72) | `sign_xml` / `verify_signature` / `Key` | `Moxml::Signature` | gap |
-| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | gap |
+| XSLT | `xslt::Stylesheet` | `Stylesheet` / `xslt_transform` | `Context#xslt` | API surface only (`XsltUnsupportedError`; wasm layer has no XSLT export) |
 | Runtime capability report | `moxml::capabilities()` | `moxml.capabilities()` | `Adapter.capabilities` (#493) | `capabilities()` |
 | Data plane rows | `Document::element_rows` | `Document.element_rows()` | row contract / `lazy_bulk_rows` | `Document.elementRows()` |
 
@@ -306,7 +372,7 @@ The remaining cross-runtime faces (#922) are reported `false` by
 |---|---|
 | RELAX NG validation | leptris-ts wasm face (engine bit served, binding not bridged) |
 | ISO Schematron | leptris-ts / moxml-ts wasm face (engine is native-only in moxml-rs) |
-| XSLT | leptris-ts wasm face (moxml-rs#111) |
+| XSLT | `leptris_xslt_*` wasm bindings in the engine bundle (C XSLT sources are compiled in; no wrapper is exported; moxml-rs#111). The TS API surface reports unsupported until a bundle release exports it. |
 | Streaming C14N / digest | streaming pipeline face (moxml-rs pipeline is native-only) |
 | XML Signature | moxml-rs signature is native-only (not in the wasm bundle) |
 | Node source spans | leptris-ts `WasmNode` / `WasmDocument` expose no byte offsets or spans |

@@ -23,6 +23,7 @@ import {
   serializeYaml,
 } from "../src/engines.js";
 import { compileXsd } from "../src/xsd.js";
+import { Stylesheet } from "../src/xslt.js";
 
 type Row = Record<string, any>;
 type FamilyStatus = "pass" | "fail" | "unsupported";
@@ -413,6 +414,32 @@ describe("identity corpus: xsd", () => {
       }
     }
     recordFamily("xsd", failures);
+  });
+});
+
+describe("identity corpus: xslt", () => {
+  it("transforms every stylesheet/input to the committed output", async () => {
+    const rows = families.xslt;
+    if (rows === undefined) return;
+    const failures: string[] = [];
+    for (const row of rows) {
+      try {
+        const stylesheet = await Stylesheet.compile(row.stylesheet);
+        try {
+          const got = await stylesheet.applyToString(row.xml);
+          if (got !== row.output) {
+            failures.push(
+              `${row.id}: got ${JSON.stringify(got)}, want ${JSON.stringify(row.output)}`,
+            );
+          }
+        } finally {
+          stylesheet.dispose();
+        }
+      } catch (e: any) {
+        failures.push(`${row.id}: errored ${String(e?.message ?? e)}`);
+      }
+    }
+    recordFamily("xslt", failures);
   });
 });
 
